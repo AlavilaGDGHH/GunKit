@@ -1,0 +1,6 @@
+GunKit for Windows x64
+
+Extract the ZIP and run GunKit.exe. The app uses the system Microsoft Edge WebView2 Evergreen Runtime. If it is missing, install it once from:
+https://developer.microsoft.com/microsoft-edge/webview2/#download-section
+
+After WebView2 is installed, you can use GunKit offline. Open your existing gunkit-project.json to resume a project. Keep its assets folder beside it.
