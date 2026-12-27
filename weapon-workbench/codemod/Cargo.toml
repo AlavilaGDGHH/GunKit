@@ -1,0 +1,26 @@
+[package]
+name = "gunkit_weapon"
+version = "1.0.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wit-bindgen = "=0.64.0"
+
+[features]
+default = []
+attachment-1 = []
+attachment-2 = []
+attachment-3 = []
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
+
+# Standalone crate, not part of any workspace above it.
+[workspace]

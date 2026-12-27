@@ -1,0 +1,6 @@
+/GunKit.html
+/NVForever-Weapon-Workbench.html
+/GunKit-*-Windows-x64.zip
+/weapon-workbench/.gunkit-webview-build-*/
+/weapon-workbench/codemod/target/
+__pycache__/

@@ -1,0 +1,405 @@
+'use strict';
+
+const gunModEffects=new Map([
+  [0,{name:'Appearance only'}],
+  [1,{name:'Increase damage',amount:'Damage added'}],
+  [2,{name:'Increase magazine capacity',amount:'Rounds added',integer:true}],
+  [3,{name:'Decrease spread',amount:'Minimum spread reduction'}],
+  [4,{name:'Decrease weight',amount:'Weight reduction'}],
+  [5,{name:'Regenerate ammo (shots)',hint:'Every fourth shot uses no ammo.'}],
+  [6,{name:'Regenerate ammo (seconds)',amount:'Change in recharge time (seconds)',min:-10000,
+    hint:'Enter a negative number to recharge faster. The weapon needs a positive base Ammo recharge time in Stats.'}],
+  [8,{name:'Increase fire rate',amount:'Fire rate bonus',hint:'Enter a fraction. For example, 0.2 increases fire rate by 20%.'}],
+  [9,{name:'Increase projectile speed',amount:'Projectile speed multiplier',positive:true,initial:'1.5',
+    hint:'For example, 1.5 increases projectile speed by 50%. Applies to traveling projectiles.'}],
+  [10,{name:'Increase condition',amount:'Condition added'}],
+  [11,{name:'Silence'}],
+  [12,{name:'Split beam',amount:'Projectiles added or removed',integer:true,min:-10000,second:true,initial:'2',
+    hint:'Use a negative number to remove projectiles. A spread multiplier of 1 keeps the current spread.'}],
+  [14,{name:'Increase zoom',amount:'Aim field of view reduction (degrees)',initial:'15'}],
+  [16,{name:'Suppressor'}],
+]);
+const initialGunModAlignment=()=>['1','0','0','0','0','0','0'];
+const emptyGunMod=()=>({enabled:false,name:'',description:'',value:'0',effect:0,amount:'0',second:'1',file:null,groups:[],poses:{}});
+const emptyGunScope=()=>({enabled:false,nightVision:false,overlay:null,choice:''});
+const gunModUi={slots:Array.from({length:3},emptyGunMod),slot:0,side:'third',group:0,loading:false,
+  scope:emptyGunScope(),scene:null,meshes:[],viewport:null,scenes:new WeakMap(),models:new WeakMap()};
+const gunModCurrent=()=>gunModUi.slots[gunModUi.slot];
+const enabledGunMods=()=>gunModUi.slots.flatMap((mod,index)=>mod.enabled ? [{...mod,index}] : []);
+const gunModPose=(mod,side)=>mod.poses[side] ?? mod.poses.third;
+const gunModStatus=(message,error=false)=>{
+  $('gun-mod-status').textContent=message;
+  $('gun-mod-status').dataset.error=String(error);
+};
+
+async function gunModBase(side,assets=ui,templateId=Number.parseInt(ui.template,16)) {
+  const selected=side==='first' && assets.first ? 'first' : assets.third ? 'third' : null;
+  let file=selected && (assets.rigExports?.[selected]?.() ?? assets[selected]);
+  if (!file) {
+    const template=assets.master?.weapons.get(templateId);
+    requireValue(template && assets.gameData,'Choose the game Data folder and a template, or apply a weapon NIF in Meshes.');
+    file=(await loadTemplateNif(assets.gameData,weaponReferencePath(assets.master,template,side==='first'))).file;
+  }
+  if (!gunModUi.scenes.has(file)) gunModUi.scenes.set(file,importRigReference(file));
+  return {file,scene:await gunModUi.scenes.get(file)};
+}
+
+function gunModModel(file) {
+  if (!gunModUi.models.has(file)) gunModUi.models.set(file,importRigModel(file));
+  return gunModUi.models.get(file);
+}
+
+function gunModNode(mod,side,group,scene) {
+  const choice=gunModPose(mod,side)?.nodes[group];
+  if (!choice) return 0;
+  if (choice.root) return 0;
+  const matches=scene.nodes.filter(node=>node.name===choice.name);
+  const exact=mod.poses[side] && matches.find(node=>node.source===choice.source);
+  const node=exact || (matches.length===1 ? matches[0] : null);
+  return node ? scene.nodes.indexOf(node) : -1;
+}
+
+function gunModSetPose() {
+  const mod=gunModCurrent(), side=gunModUi.side;
+  if (!mod.poses[side]) {
+    const source=gunModPose(mod,side);
+    mod.poses[side]={alignment:source?.alignment.slice() ?? initialGunModAlignment(),
+      nodes:mod.groups.map((_,i)=>{
+        if (!gunModUi.scene) return source?.nodes[i] ?? null;
+        const index=gunModNode(mod,side,i,gunModUi.scene);
+        const node=gunModUi.scene.nodes[index];
+        return node ? {root:index===0,name:node.name,source:node.source} : source?.nodes[i] ?? null;
+      })};
+  }
+  return mod.poses[side];
+}
+
+function renderGunMods() {
+  $('gun-mod-slot').replaceChildren(...gunModUi.slots.map((mod,i)=>new Option(
+    `Slot ${i+1}${mod.enabled ? ` · ${mod.name || 'Enabled'}` : ''}`,String(i))));
+  $('gun-mod-slot').value=String(gunModUi.slot);
+  const mod=gunModCurrent();
+  $('gun-mod-enabled').checked=mod.enabled;
+  for (const key of ['name','description','value','effect','amount','second']) $(`gun-mod-${key}`).value=String(mod[key]);
+  const effect=gunModEffects.get(mod.effect);
+  $('gun-mod-amount-label').hidden=!effect.amount;
+  $('gun-mod-amount-name').textContent=effect.amount ?? '';
+  $('gun-mod-amount').min=String(effect.min ?? 0);
+  $('gun-mod-amount').step=effect.integer ? '1' : 'any';
+  $('gun-mod-second-label').hidden=!effect.second;
+  $('gun-mod-effect-hint').hidden=!effect.hint;
+  $('gun-mod-effect-hint').textContent=effect.hint ?? '';
+  $('gun-mod-file').textContent=mod.file?.name ?? 'No attachment mesh imported';
+  $('gun-mod-clear').hidden=!mod.file;
+  renderGunScope();
+}
+
+function renderGunScope() {
+  const scope=gunModUi.scope, paths=templateUnpack.scopes;
+  $('gun-mod-scope').checked=scope.enabled;
+  $('gun-mod-scope-options').hidden=!scope.enabled;
+  $('gun-mod-night-vision').checked=scope.nightVision;
+  const picker=$('gun-mod-scope-overlay');
+  const options=[new Option('Use weapon template overlay','')];
+  for (const path of paths) options.push(new Option(path.slice('meshes/'.length),path));
+  if (scope.choice && scope.choice!=='custom' && !paths.includes(scope.choice)) {
+    options.push(new Option(`${scope.choice.slice('meshes/'.length)} (saved selection)`,scope.choice));
+  }
+  if (scope.overlay) options.push(new Option(`Custom · ${scope.overlay.name}`,'custom'));
+  picker.replaceChildren(...options);
+  picker.value=scope.choice;
+  $('gun-mod-scope-source').textContent=paths.length
+    ? `${paths.length} vanilla overlays available from the extraction folder or game Data.`
+    : 'Use Unpack scope overlays in Setup to fill the list.';
+  $('gun-mod-overlay-name').hidden=true;
+  $('gun-mod-clear-overlay').hidden=!scope.overlay;
+}
+
+templateUnpack.onScopesChanged=renderGunScope;
+
+function gunModPreview() {
+  const mod=gunModCurrent(), scene=gunModUi.scene;
+  const meshes=gunModUi.meshes;
+  const selected=gunModUi.group, side=gunModUi.side;
+  const assignment=meshes.length>0 && Boolean(scene);
+  $('gun-mod-assignment').hidden=!assignment;
+  $('gun-mod-groups').replaceChildren(...meshes.map((mesh,i)=>{
+    const li=document.createElement('li'),button=document.createElement('button');
+    button.type='button'; button.textContent=mesh.name;
+    button.setAttribute('aria-pressed',String(i===selected));
+    button.onclick=()=>{gunModUi.group=i;gunModPreview();};
+    li.append(button); return li;
+  }));
+  if (assignment) {
+    const parent=gunModNode(mod,side,selected,scene);
+    const options=scene.nodes.map((node,i)=>new Option(
+      `${'\u00a0\u00a0'.repeat(Math.min(8,node.depth))}${node.name || 'Unnamed node'} · #${node.source}`,String(i)));
+    if (parent<0) options.push(new Option('Choose a matching node for this view','-1'));
+    $('gun-mod-parent').replaceChildren(...options);
+    $('gun-mod-parent').value=String(parent);
+    $('gun-mod-material').replaceChildren(...rigMaterialOptions(mod.groups[selected]));
+    $('gun-mod-material').value=String(mod.groups[selected] || '');
+  }
+  gunModAlignPreview();
+}
+
+function gunModAlignPreview() {
+  const mod=gunModCurrent(), scene=gunModUi.scene, side=gunModUi.side;
+  const meshes=gunModUi.meshes, selected=gunModUi.group;
+  const alignment=gunModPose(mod,side)?.alignment ?? initialGunModAlignment();
+  gunModUi.viewport?.update({
+    nodes:scene?.nodes ?? [], meshes:meshes.map((mesh,i)=>({...mesh,node:-1,materialId:mod.groups[i]})),
+    placement:rigAlignment(alignment.map(value=>value===''?NaN:Number(value))), selected,
+    highlighted:scene && meshes[selected] ? gunModNode(mod,side,selected,scene) : -1,
+    showNodes:true,showNodeNames:false,showReference:$('gun-mod-show-base').checked,moveNode:-1,
+    materials:$('gun-mod-preview-material').checked ? ui.materials : null,
+  });
+}
+
+async function showGunModBase() {
+  gunModUi.loading=true;
+  gunModUi.scene=null;
+  $('gun-mod-view').disabled=$('gun-mod-model').disabled=true;
+  gunModStatus('Loading the weapon mesh…');
+  try {
+    const mod=gunModCurrent();
+    gunModUi.meshes=mod.file ? await gunModModel(mod.file) : [];
+    gunModUi.viewport?.model(gunModUi.meshes);
+    const {scene,file}=await gunModBase(gunModUi.side);
+    gunModUi.scene=scene;
+    gunModUi.viewport?.reference(scene);
+    $('gun-mod-base-name').textContent=file.name;
+    gunModStatus('');
+  } catch (error) {
+    gunModUi.viewport?.reference(null);
+    $('gun-mod-base-name').textContent='Weapon mesh unavailable';
+    gunModStatus(error.message,true);
+  } finally {
+    gunModUi.loading=false;
+    $('gun-mod-view').disabled=$('gun-mod-model').disabled=false;
+    const alignment=gunModPose(gunModCurrent(),gunModUi.side)?.alignment ?? initialGunModAlignment();
+    for (const [i,key] of rigAxes.entries()) $(`gun-mod-${key}`).value=alignment[i];
+    gunModPreview();
+  }
+}
+
+$('gun-mod-effect').replaceChildren(...[...gunModEffects].map(([code,effect])=>new Option(effect.name,String(code))));
+$('gun-mod-slot').onchange=()=>{gunModUi.slot=Number(value('gun-mod-slot'));renderGunMods();};
+$('gun-mod-enabled').onchange=()=>{
+  gunModCurrent().enabled=$('gun-mod-enabled').checked;
+  renderGunMods();
+};
+for (const key of ['name','description','value','amount','second']) {
+  $(`gun-mod-${key}`).oninput=event=>{gunModCurrent()[key]=event.target.value;};
+}
+$('gun-mod-effect').onchange=()=>{
+  const mod=gunModCurrent();
+  mod.effect=Number(value('gun-mod-effect'));
+  mod.amount=gunModEffects.get(mod.effect).initial ?? '0';
+  renderGunMods();
+};
+$('gun-mod-scope').onchange=()=>{
+  gunModUi.scope.enabled=$('gun-mod-scope').checked;
+  renderGunMods();
+};
+$('gun-mod-night-vision').onchange=()=>{gunModUi.scope.nightVision=$('gun-mod-night-vision').checked;};
+$('gun-mod-scope-overlay').onchange=()=>{gunModUi.scope.choice=value('gun-mod-scope-overlay');};
+$('gun-mod-clear-overlay').onclick=()=>{
+  gunModUi.scope.overlay=null;
+  if (gunModUi.scope.choice==='custom') gunModUi.scope.choice='';
+  renderGunScope();
+};
+$('gun-mod-overlay').onchange=async event=>{
+  const [file]=event.target.files;
+  event.target.value='';
+  if (!file) return;
+  try {
+    await validateNetImmerse(file,'.nif');
+    gunModUi.scope.overlay=file;
+    gunModUi.scope.choice='custom';
+    renderGunScope();
+  } catch (error) {
+    $('gun-mod-overlay-name').textContent=error.message;
+    $('gun-mod-overlay-name').hidden=false;
+  }
+};
+$('gun-mod-clear').onclick=()=>{
+  Object.assign(gunModCurrent(),{enabled:false,file:null,groups:[],poses:{}});
+  renderGunMods();
+};
+const gunModAxisLabels=['Scale','X offset','Y offset','Z offset','X rotation °','Y rotation °','Z rotation °'];
+for (const [i,key] of rigAxes.entries()) {
+  const label=document.createElement('label'),input=document.createElement('input');
+  label.textContent=gunModAxisLabels[i];
+  input.id=`gun-mod-${key}`; input.type='number'; input.step='any';
+  input.oninput=()=>{
+    gunModSetPose().alignment[i]=input.value;
+    gunModAlignPreview();
+  };
+  label.append(input); $('gun-mod-alignment').append(label);
+}
+$('gun-mod-open').onclick=async()=>{
+  if (gunModUi.loading) return;
+  gunModUi.group=0;
+  gunModUi.side='third';
+  $('gun-mod-view').value='third';
+  $('gun-mod-dialog').showModal();
+  if (!gunModUi.viewport) {
+    try {
+      gunModUi.viewport=createRigViewport($('gun-mod-canvas'),$('gun-mod-joints'),{
+        pick(index) { gunModUi.group=index; gunModPreview(); },
+        report:error=>gunModStatus(error,true),
+        readAlignment:()=>readRigAlignment('gun-mod'), writeAlignment:(i,n)=>writeRigAlignment('gun-mod',i,n),
+      });
+      bindRigViewportTools($('gun-mod-dialog'),gunModUi.viewport);
+    } catch (error) { gunModStatus(error.message,true); }
+  }
+  await showGunModBase();
+};
+$('gun-mod-view').onchange=async()=>{
+  gunModUi.side=value('gun-mod-view'); await showGunModBase();
+};
+$('gun-mod-reset').onclick=()=>gunModUi.viewport?.reset();
+$('gun-mod-show-base').onchange=$('gun-mod-preview-material').onchange=gunModPreview;
+$('gun-mod-parent').onchange=()=>{
+  const index=Number(value('gun-mod-parent')), node=gunModUi.scene.nodes[index];
+  if (node) gunModSetPose().nodes[gunModUi.group]={root:index===0,name:node.name,source:node.source};
+  gunModPreview();
+};
+$('gun-mod-material').onchange=()=>{
+  gunModCurrent().groups[gunModUi.group]=Number(value('gun-mod-material'));
+  gunModPreview();
+};
+$('gun-mod-model').onchange=async event=>{
+  const file=event.target.files[0];
+  event.target.value='';
+  if (!file) return;
+  const mod=gunModCurrent();
+  gunModUi.loading=true;
+  $('gun-mod-model').disabled=$('gun-mod-view').disabled=true;
+  try {
+    const meshes=await gunModModel(file);
+    Object.assign(mod,{file,groups:meshes.map(()=>0),poses:{},enabled:true});
+    if (!mod.name) mod.name=file.name.replace(/\.(obj|glb)$/i,'').slice(0,80);
+    renderGunMods();
+    if (mod!==gunModCurrent()) return;
+    gunModUi.meshes=meshes;
+    gunModUi.group=0;
+    gunModUi.viewport?.model(meshes);
+    for (const [i,key] of rigAxes.entries()) $(`gun-mod-${key}`).value=initialGunModAlignment()[i];
+    gunModPreview();
+    gunModStatus(`${meshes.length} attachment groups loaded.`);
+  } catch (error) {
+    gunModStatus(error.message,true);
+  } finally {
+    gunModUi.loading=false;
+    $('gun-mod-model').disabled=$('gun-mod-view').disabled=false;
+  }
+};
+
+async function loadProjectGunMods(raw) {
+  if (raw===undefined) return Array.from({length:3},emptyGunMod);
+  requireValue(Array.isArray(raw) && raw.length===3,'Invalid Gun Mods project settings.');
+  for (const mod of raw) {
+    requireValue(typeof mod?.enabled==='boolean' && [mod.name,mod.description,mod.value,mod.amount].every(x=>typeof x==='string' && x.length<=160)
+      && gunModEffects.has(mod.effect) && (mod.file===null || mod.file instanceof File)
+      && Array.isArray(mod.groups) && mod.groups.every(id=>Number.isSafeInteger(id) && id>=0)
+      && mod.poses && typeof mod.poses==='object' && !Array.isArray(mod.poses),'Invalid Gun Mods project settings.');
+    mod.second ??= '1';
+    requireValue(typeof mod.second==='string' && mod.second.length<=32,'Invalid secondary Gun Mods effect value.');
+    const expected=mod.file ? (await gunModModel(mod.file)).length : 0;
+    requireValue(mod.groups.length===expected,'The attachment polygon groups no longer match the project.');
+    for (const [view,pose] of Object.entries(mod.poses)) {
+      requireValue(['third','first'].includes(view) && Array.isArray(pose?.alignment) && pose.alignment.length===7
+        && pose.alignment.every(x=>typeof x==='string' && x.length<=32)
+        && Array.isArray(pose.nodes) && pose.nodes.length===expected && pose.nodes.every(node=>node===null
+          || typeof node?.name==='string' && typeof node.root==='boolean' && Number.isInteger(node.source)),
+      'Invalid attachment alignment or parent nodes in project.');
+    }
+  }
+  return raw;
+}
+
+async function loadProjectGunScope(scope=emptyGunScope()) {
+  requireValue(typeof scope?.enabled==='boolean' && typeof scope.nightVision==='boolean'
+    && (scope.overlay===null || scope.overlay instanceof File),'Invalid scope project settings.');
+  scope.choice ??= scope.overlay ? 'custom' : '';
+  requireValue(scope.choice==='' || (scope.choice==='custom' && scope.overlay)
+    || (typeof scope.choice==='string' && scopeOverlayPath(scope.choice)===scope.choice),'Invalid scope overlay selection.');
+  if (scope.overlay) await validateNetImmerse(scope.overlay,'.nif');
+  return scope;
+}
+
+async function prepareGunModExport(project,assets) {
+  if (project.mode!=='esp') return null;
+  const active=enabledGunMods().map(mod=>({...mod,groups:mod.groups.slice(),poses:structuredClone(mod.poses)}));
+  const scope={...gunModUi.scope};
+  const template=assets.master.weapons.get(project.template);
+  const entries=[],slots=[];
+  let scopeRecord=null;
+  if (scope.enabled) {
+    requireValue(active.some(mod=>mod.effect===14),'Enable an upgrade with Increase Zoom to use the scope.');
+    const inherited=displayText(template.fields.find(field=>field.tag==='MOD3')?.bytes);
+    requireValue(scope.choice || inherited,'Choose a scope overlay NIF. The weapon template has no scope overlay.');
+    let model=inherited;
+    if (scope.choice==='custom') {
+      model=`interface\\HUD\\${project.id}\\scope.nif`;
+      entries.push([`meshes/${model.replaceAll('\\','/')}`,scope.overlay]);
+    } else if (scope.choice) {
+      model=scope.choice.slice('meshes/'.length).replaceAll('/','\\');
+    }
+    scopeRecord={model,nightVision:scope.nightVision,replaceOverlay:!!scope.choice};
+  }
+  if (!active.length) return null;
+  if (active.some(mod=>mod.effect===6)) {
+    const recharge=project.stats.regen_rate ?? inheritedStat(template,'regen_rate');
+    requireValue(recharge>0,'Set a positive Ammo recharge time in Stats to use Regenerate ammo (seconds).');
+  }
+  const third=(await gunModBase('third',assets,project.template)).scene;
+  const first=(await gunModBase('first',assets,project.template)).scene;
+  const root=`weapons\\${project.id}\\attachments\\`;
+  const nifEntry=(model,bytes)=>entries.push([`meshes/${model.replaceAll('\\','/')}`,bytes]);
+  for (const mod of active) {
+    const {index}=mod;
+    const name=mod.name.trim(), description=mod.description.trim();
+    const effect=gunModEffects.get(mod.effect), worth=Number(mod.value);
+    const amount=effect.amount ? Number(mod.amount) : 0, second=effect.second ? Number(mod.second || '1') : 0;
+    requireValue(name && mod.file,`Gun Mods slot ${index+1} needs a name and an attachment mesh.`);
+    requireValue(Number.isInteger(worth) && worth>=0 && worth<=2147483647 && Number.isFinite(amount)
+      && amount>=(effect.min ?? 0) && amount<=10000 && (!effect.integer || Number.isInteger(amount))
+      && (!effect.positive || Math.fround(amount)>0) && Number.isFinite(second) && second>=0 && second<=10000,
+    `Check the value and effect amount for ${name}.`);
+    zstring(name); zstring(description);
+    const meshes=(await gunModModel(mod.file)).map((mesh,i)=>resolveRigMaterial({...mesh,materialId:mod.groups[i]},assets.materials));
+    const model=`${root}item-${index+1}.nif`;
+    const itemFile=new File([buildRigNif(emptyRigReference(),meshes,rigTransform())],`item-${index+1}.nif`);
+    nifEntry(model,(await addDroppedCollision(itemFile,assets.collisionMode)).file);
+    const parts={};
+    for (const [side,scene] of [['third',third],['first',first]]) {
+      const poseSide=side==='first' && !mod.poses.first && first===third ? 'third' : side;
+      const alignment=gunModPose(mod,poseSide)?.alignment ?? initialGunModAlignment();
+      const placement=rigAlignment(alignment.map(value=>value===''?NaN:Number(value)),true);
+      parts[side]=meshes.map((mesh,i)=>{
+        const node=gunModNode(mod,poseSide,i,scene);
+        requireValue(node>=0,`Choose an attachment parent for ${name} in the ${side==='first'?'first-person':'third-person'} view.`);
+        return {mesh,placement,node};
+      });
+    }
+    slots.push({index,name,description,model,effect:mod.effect,amount,second,value:worth,parts,hasFirstPose:Boolean(mod.poses.first)});
+  }
+  const selected=slots.reduce((mask,mod)=>mask | (1<<mod.index),0), variants=[];
+  for (let mask=1;mask<=7;mask++) {
+    if ((mask & selected)!==mask) continue;
+    const applied=slots.filter(mod=>mask & (1<<mod.index));
+    const world=`${root}world-${mask}.nif`, firstModel=`${root}first-${mask}.nif`;
+    const thirdParts=applied.flatMap(mod=>mod.parts.third), firstParts=applied.flatMap(mod=>mod.parts.first);
+    const thirdBytes=attachRigMeshes(third,thirdParts,fitDroppedCollision(third,assets.collisionMode,thirdParts));
+    nifEntry(world,thirdBytes);
+    const same=first===third && applied.every(mod=>!mod.hasFirstPose);
+    if (!same) nifEntry(firstModel,attachRigMeshes(first,firstParts));
+    variants.push({mask,world,first:same?world:firstModel});
+  }
+  return {slots,variants,entries,scope:scopeRecord};
+}
+
+renderGunMods();
