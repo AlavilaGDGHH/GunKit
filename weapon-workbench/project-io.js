@@ -11,6 +11,7 @@ function projectSettings() {
   return { ...inputProject(), templateChoice:ui.template, codeTemplate:value('template-id'),
     automatic:value('automatic'), ignoreResistance:value('ignore-resistance'), weaponFlags:readWeaponFlags(),
     stats:{...ui.stats}, distribution:worldSpawning.rows,
+    weaponSounds:Object.fromEntries(Object.entries(weaponSoundUi.slots).filter(([,sound])=>typeof sound==='number')),
     collisionMode:value('collision-mode') };
 }
 
@@ -37,7 +38,7 @@ function projectDocument() {
   return {version:2,...projectSettings(),gameSource:ui.gameSource,
     assets:{first:ui.first,third:ui.third,textures:ui.textures,fp:ui.fp,tp:ui.tp},
     materials:[...ui.materials], draft:captureTextureDraft(), rig:captureRigState(), applied:ui.rigSnapshots,
-    gunMods:gunModUi.slots,gunScope:gunModUi.scope};
+    gunMods:gunModUi.slots,gunScope:gunModUi.scope,weaponSounds:weaponSoundUi.slots};
 }
 
 function projectFingerprint() {
@@ -301,6 +302,9 @@ async function openProjectData(data, fromDesktop=false) {
       gameMissing=!game;
     }
   }
+  const weaponSounds=loadWeaponSoundSettings(data.weaponSounds);
+  stopWeaponSound();
+  Object.assign(weaponSoundUi,{slots:weaponSounds,clip:'fire-2d'});
   for (const [id,key] of Object.entries(controls)) $(id).value=data[key];
   Object.assign(ammoUi,{choice:data.ammo,custom:customAmmo,selected:null});
   $('mod-version').value=data.modVersion ?? '1.0.0';
@@ -424,6 +428,7 @@ async function saveCurrentProject(saveAs=false) {
   download(new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'}),'gunkit-project.json');
   status('Project settings saved. Open GunKit desktop to save assets alongside the project.');
   const hasAssets=!!ui.first || !!ui.third || ui.textures.length || ui.fp.length || ui.tp.length || ui.materials.size
+    || Object.values(weaponSoundUi.slots).some(sound=>sound instanceof File)
     || Object.keys(textureUi.files).length || rigUi.modelFile || rigUi.referenceFile || gunModUi.scope.overlay
     || gunModUi.slots.some(mod=>mod.file || mod.enabled);
   if (hasAssets) return false;

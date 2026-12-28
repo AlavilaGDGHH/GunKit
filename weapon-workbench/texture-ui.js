@@ -175,7 +175,7 @@ $('texture-convert').onclick=async()=>{
 $('texture-zip').onclick=async()=>{
   $('texture-zip').disabled=true;
   try {
-    const entries=[...ui.materials.values()].flatMap(material=>material.entries.map(({path,file})=>[path,file]));
+    const entries=exportTextureMaterials(ui.materials);
     const file=await archive(entries);
     presentDownload('texture-zip-file',file,'nvforever-textures.zip',textureStatus);
     textureStatus('Textures ZIP ready.');

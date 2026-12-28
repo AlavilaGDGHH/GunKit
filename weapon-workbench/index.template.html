@@ -13,7 +13,7 @@
   <div class="frame topbar">
     <div class="app-brand">
       <img src="data:image/png;base64,{{ GUNKIT WORDMARK }}" alt="GunKit" width="512" height="116">
-      <small class="muted">RV.1.0</small>
+      <small class="muted">RV.1.1</small>
     </div>
     <button type="button" class="quiet" id="credits-open" aria-haspopup="dialog">Credits</button>
   </div>
@@ -46,6 +46,7 @@
         <button type="button" id="tab-gun-mods" role="tab" aria-controls="gun-mods" aria-selected="false" tabindex="-1">Gun Mods</button>
         <button type="button" id="tab-textures" role="tab" aria-controls="textures" aria-selected="false" tabindex="-1">Textures</button>
         <button type="button" id="tab-animations" role="tab" aria-controls="animations" aria-selected="false" tabindex="-1">Animations</button>
+        <button type="button" id="tab-weapon-sounds" role="tab" aria-controls="weapon-sounds" aria-selected="false" tabindex="-1">Weapon Sounds</button>
         <button type="button" id="tab-spawn-commands" role="tab" aria-controls="spawn-commands" aria-selected="false" tabindex="-1">Spawn Commands</button>
         <button type="button" id="tab-world-spawning" role="tab" aria-controls="world-spawning" aria-selected="false" tabindex="-1">World Spawning</button>
       </nav>
@@ -97,15 +98,16 @@
           <label id="ammo-picker-label">Vanilla ammo<select id="ammo"></select></label>
           <label id="ammo-manual-label" hidden>Ammo FormID (optional)<input id="ammo-manual" placeholder="Inherit" maxlength="10" spellcheck="false"></label>
           <label id="automatic-label">Fire mode<select id="automatic"><option value="">Inherit</option><option value="yes">Automatic</option><option value="no">Non-automatic</option></select></label>
-          <div id="ignore-resistance-label">
-            <label>Ignore normal weapon resistance<select id="ignore-resistance" aria-describedby="ignore-resistance-help"><option value="">Inherit</option><option value="yes">On</option><option value="no">Off</option></select></label>
-            <small id="ignore-resistance-help">Bypass Damage Threshold (DT) and Damage Resistance (DR).</small>
-          </div>
         </div>
-        <section class="subform" id="weapon-flags" aria-labelledby="weapon-flags-title">
-          <h3 id="weapon-flags-title">Weapon flags</h3>
-          <div class="grid" id="weapon-flag-controls"></div>
-        </section>
+        <details class="texture-extras" id="weapon-flags">
+          <summary>Weapon flags</summary>
+          <div class="grid" id="weapon-flag-controls">
+            <div id="ignore-resistance-label">
+              <label>Ignore normal weapon resistance<select id="ignore-resistance" aria-describedby="ignore-resistance-help"><option value="">Inherit</option><option value="yes">On</option><option value="no">Off</option></select></label>
+              <small id="ignore-resistance-help">Bypass Damage Threshold (DT) and Damage Resistance (DR).</small>
+            </div>
+          </div>
+        </details>
         <section class="subform" aria-labelledby="weapon-dps-title">
           <div class="dps-heading"><h3 id="weapon-dps-title">Weapon DPS</h3><output id="weapon-dps" aria-label="Weapon DPS">—</output></div>
           <p class="hint" id="weapon-dps-note"></p>
@@ -173,6 +175,21 @@
             <label id="gun-mod-second-label" hidden>Minimum spread multiplier<input id="gun-mod-second" type="number" min="0" step="any"></label>
           </div>
           <p class="hint" id="gun-mod-effect-hint" hidden></p>
+          <div id="gun-mod-sound" class="subform" hidden>
+            <h3>Suppressed firing sound</h3>
+            <div class="grid">
+              <label>Search base-game sounds<input id="gun-mod-sound-search" type="search"></label>
+              <label>Player firing sound<select id="gun-mod-sound-select"></select></label>
+            </div>
+            <div class="actions subform">
+              <button type="button" id="gun-mod-sound-play" class="quiet">Play</button>
+              <button type="button" id="gun-mod-sound-reset" class="quiet">Reset to template</button>
+              <label class="file-button">Import custom sound<input id="gun-mod-sound-import" type="file" accept=".wav,.ogg" aria-label="Import custom suppressor sound"></label>
+              <button type="button" id="gun-mod-all-sounds" class="quiet">All weapon sounds</button>
+            </div>
+            <p id="gun-mod-sound-summary" class="hint"></p>
+            <p id="gun-mod-sound-status" class="status" role="status"></p>
+          </div>
           <label class="subform">Item description<input id="gun-mod-description" maxlength="160"></label>
           <div class="actions subform"><button type="button" id="gun-mod-open" class="quiet">Edit attachment mesh</button><button type="button" id="gun-mod-clear" class="quiet" hidden>Remove mesh</button></div>
           <p id="gun-mod-file" class="file-status"></p>
@@ -206,7 +223,7 @@
           <details class="texture-extras"><summary>Additional classic maps<span id="texture-classic-count"></span></summary><div id="texture-classic-extras"></div></details>
           <label class="check-row texture-heading"><input type="checkbox" id="texture-pbr"> Add NVForever authored PBR maps</label>
           <div id="texture-authored" hidden>
-            <p class="hint">Use a packed ORM or open <strong>Additional PBR maps</strong> to add separate maps. The engine looks up these files under <code>textures/pbr/</code> when <strong>Authored materials</strong> is enabled.</p>
+            <p class="hint">Use a packed ORM or open <strong>Additional PBR maps</strong> to add separate maps. NVForever loads them from <code>textures/pbr/</code> with <strong>Authored materials</strong> enabled. GunKit exports a material TOML with metal gain set to 1.</p>
             <div id="texture-pbr-slots"></div>
             <details class="texture-extras"><summary>Additional PBR maps<span id="texture-pbr-count"></span></summary><div id="texture-pbr-extras"></div></details>
           </div>
@@ -225,6 +242,24 @@
           <ul class="clips" id="tp-list"></ul>
         </fieldset>
         <p class="hint">Keep the template’s clip name and internal animation group for each action. For a ballistic pistol, check <code>1hpequip.kf</code>, <code>1hpattackright.kf</code>, and the template’s reload slot.</p>
+      </section>
+      <section class="panel" id="weapon-sounds" role="tabpanel" aria-labelledby="tab-weapon-sounds" hidden>
+        <h2>Weapon Sounds</h2>
+        <p id="weapon-sound-hint" class="muted"></p>
+        <fieldset id="weapon-sound-controls" class="assets"><legend class="sr-only">Sound overrides</legend>
+          <div class="grid">
+            <label>Sound slot<select id="weapon-sound-slot"></select></label>
+            <label>Search base-game sounds<input id="weapon-sound-search" type="search"></label>
+          </div>
+          <label class="subform">Sound<select id="weapon-sound-select"></select></label>
+          <div class="actions subform">
+            <button type="button" id="weapon-sound-play" class="quiet">Play</button>
+            <button type="button" id="weapon-sound-reset" class="quiet">Reset to template</button>
+            <label class="file-button">Import custom sound<input id="weapon-sound-import" type="file" accept=".wav,.ogg" aria-label="Import custom weapon sound"></label>
+          </div>
+          <p class="hint" id="weapon-sound-suppressed-summary"></p>
+          <p class="status" role="status" id="weapon-sound-status"></p>
+        </fieldset>
       </section>
       <section class="panel" id="spawn-commands" role="tabpanel" aria-labelledby="tab-spawn-commands" hidden>
         <h2>Spawn Commands</h2>
@@ -394,9 +429,11 @@
         <canvas id="gun-mod-canvas" aria-label="Attachment and weapon preview"></canvas><canvas id="gun-mod-joints" aria-hidden="true"></canvas>
       </div>
       <p class="hint">The blue wireframe is the weapon mesh for the selected view. Drag to orbit and scroll to zoom.</p>
-      <details class="rig-transform" open><summary>Attachment alignment</summary><div class="rig-fields" id="gun-mod-alignment"></div></details>
+      <details class="rig-transform" open><summary>Attachment alignment</summary><button type="button" id="gun-mod-copy-transform" class="quiet" title="Copies the scale, position, and rotation saved by the model converter for this view." disabled>Copy weapon transform</button><div class="rig-fields" id="gun-mod-alignment"></div></details>
     </section>
     <section class="rig-side" aria-label="Attachment group assignments">
+      <label>Hide weapon groups<select id="gun-mod-hide-group" aria-describedby="gun-mod-hidden-summary" disabled></select></label>
+      <p id="gun-mod-hidden-summary" class="hint" role="status"></p>
       <h3>Polygon groups</h3>
       <ul id="gun-mod-groups" class="rig-groups" aria-label="Attachment polygon groups"></ul>
       <fieldset class="assets" id="gun-mod-assignment" hidden>
@@ -414,6 +451,7 @@
 <script>/* AMMO */</script>
 <script>/* WEAPON DPS */</script>
 <script>/* GAME DATA */</script>
+<script>/* WEAPON SOUNDS */</script>
 <script>/* MODEL IMPORT */</script>
 <script>/* NIF RIG */</script>
 <script>/* ATTACK TIMING */</script>

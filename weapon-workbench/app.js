@@ -6,7 +6,7 @@ const ui = { stats: {}, template: '434F', master: null, gameData: null, gameSour
 const templateStatFields=['damage','clip_size','weight','fire_rate','attack_anim_mult','spread','value','health','ammo_use'];
 const value = (id) => $(id).value.trim();
 const mode = () => document.querySelector('input[name=mode]:checked').value;
-const fileOptions = ['game-data-folder', 'master-file', 'third-file', 'first-file', 'texture-files', 'fp-clips', 'tp-clips', 'gun-mod-model', 'gun-mod-overlay'];
+const fileOptions = ['game-data-folder', 'master-file', 'third-file', 'first-file', 'texture-files', 'fp-clips', 'tp-clips', 'gun-mod-model', 'gun-mod-overlay', 'weapon-sound-import', 'gun-mod-sound-import'];
 
 function status(message, failed = false) {
   $('status').textContent = message;
@@ -209,6 +209,7 @@ function updateMode() {
   updateStats();
   updateSummary();
   if (!$('world-spawning').hidden) refreshWorldSpawning();
+  if (!$('weapon-sounds').hidden) renderWeaponSounds();
 }
 
 function chooseTab(tab, focus = false) {
@@ -221,6 +222,7 @@ function chooseTab(tab, focus = false) {
   if (tab.id === 'tab-textures') initializeTexturePath();
   if (tab.id === 'tab-spawn-commands') renderSpawnCommands();
   if (tab.id === 'tab-world-spawning') refreshWorldSpawning();
+  if (tab.id === 'tab-weapon-sounds' || tab.id==='tab-gun-mods') renderWeaponSounds();
   if (focus) tab.focus();
 }
 
@@ -544,12 +546,11 @@ function packageEntries(project, assets, upgrades, distribution=[]) {
     const plugin = `${project.id}.esp`;
     modEntries.push([plugin, writePlugin(project, assets.master, assets, upgrades,distribution)]);
     if (upgrades) modEntries.push(...upgrades.entries);
+    if (assets.sounds) modEntries.push(...assets.sounds.entries);
     if (assets.third) modEntries.push([`meshes/weapons/${project.id}/weapon.nif`, assets.third]);
     if (assets.first) modEntries.push([`meshes/weapons/${project.id}/first-person.nif`, assets.first]);
     for (const { path, file } of assets.textures) modEntries.push([path, file]);
-    for (const material of assets.materials.values()) {
-      for (const { path, file } of material.entries) modEntries.push([path, file]);
-    }
+    modEntries.push(...exportTextureMaterials(assets.materials));
     for (const [clips, folder] of [[assets.fp, '_1stPerson'], [assets.tp, '_male']]) {
       for (const clip of clips) {
         const name = clip.name.trim();
@@ -590,6 +591,7 @@ $('export').onclick = async () => {
       collisionMode:value('collision-mode'),
     } : null;
     status('Preparing mod package…');
+    if (assets) assets.sounds=await prepareWeaponSoundExport(project,assets.master);
     const upgrades=await prepareGunModExport(project,assets);
     if (assets?.third) {
       assets.third=(await addDroppedCollision(assets.third,assets.collisionMode)).file;

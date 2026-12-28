@@ -445,7 +445,7 @@ function createRigViewport(canvas, joints, {pick, report, selectNode, moveNodeBy
       framed=null;
       fitReference(); zoom=1; redraw();
     },
-    reference(scene) {
+    reference(scene, keepView=false) {
       for (const shape of referenceBuffers) { gl.deleteBuffer(shape.vbo); gl.deleteBuffer(shape.ibo); }
       referenceBuffers=[];
       referenceBounds=null;
@@ -465,8 +465,11 @@ function createRigViewport(canvas, joints, {pick, report, selectNode, moveNodeBy
         });
         referenceBounds={center:rigScale(rigAdd(min,max),0.5),radius:Math.max(0.0001,Math.hypot(...rigSub(max,min))/2)};
       }
-      viewUp=rigViewAxes[scene ? rigReferenceUp : '+Z'];
-      resetView();
+      if (keepView) redraw();
+      else {
+        viewUp=rigViewAxes[scene ? rigReferenceUp : '+Z'];
+        resetView();
+      }
     },
     setViewUp(axis) { viewUp=rigViewAxes[axis] ?? rigViewAxes['+Z']; resetView(); },
     setProjection(value) { projection=value; redraw(); },

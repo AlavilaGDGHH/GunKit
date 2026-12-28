@@ -17,6 +17,7 @@ for marker, name in {
     'AMMO': 'ammo.js',
     'WEAPON DPS': 'weapon-dps.js',
     'GAME DATA': 'game-data.js',
+    'WEAPON SOUNDS': 'weapon-sounds.js',
     'MODEL IMPORT': 'model-import.js',
     'NIF RIG': 'nif-rig.js',
     'ATTACK TIMING': 'attack-timing.js',

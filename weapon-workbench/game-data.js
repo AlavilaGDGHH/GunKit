@@ -2,6 +2,7 @@
 
 const referenceNifLimit = 32 * 1024 * 1024;
 const baseMeshArchives = ['update.bsa','fallout - meshes.bsa'];
+const baseSoundArchives = ['update.bsa','fallout - sound.bsa'];
 const lowerGamePath = (path) => path.replaceAll('\\','/').replace(/[A-Z]/g, c => c.toLowerCase());
 
 function scopeOverlayPath(raw) {
@@ -33,7 +34,9 @@ function scanGameData(files) {
     const slash = relative.indexOf('/');
     if (slash < 0) continue;
     const path = relative.slice(slash + 1);
-    if (path === 'falloutnv.esm' || baseMeshArchives.includes(path) || (path.startsWith('meshes/') && /\.(nif|kf)$/.test(path))) paths.set(path, file);
+    if (path === 'falloutnv.esm' || baseMeshArchives.includes(path) || baseSoundArchives.includes(path)
+      || (path.startsWith('meshes/') && /\.(nif|kf)$/.test(path))
+      || (path.startsWith('sound/') && /\.(wav|ogg)$/.test(path))) paths.set(path, file);
   }
   const master = paths.get('falloutnv.esm');
   requireValue(master, 'Select the New Vegas Data folder containing FalloutNV.esm.');
@@ -49,6 +52,7 @@ function bsaNameHash(path, isFile) {
   let low = n ? stem[n-1] | (n > 2 ? stem[n-2] << 8 : 0) | (n << 16) | (stem[0] << 24) : 0;
   if (ext.length && String.fromCharCode(...ext) === '.nif') low |= 0x8000;
   if (ext.length && String.fromCharCode(...ext) === '.kf') low |= 0x80;
+  if (ext.length && String.fromCharCode(...ext) === '.wav') low |= 0x80000000;
   const roll = (part) => part.reduce((sum, byte) => (Math.imul(sum,0x1003f) + byte) >>> 0, 0);
   const high = (roll(n > 2 ? stem.subarray(1,n-2) : []) + roll(ext)) >>> 0;
   return (BigInt(high) << 32n) | BigInt(low >>> 0);
@@ -137,25 +141,31 @@ async function findMeshInArchive(index, path) {
   return null;
 }
 
-async function findGameMeshFile(gameData,path) {
+async function gameArchiveIndex(gameData,name) {
+  const archive=gameData.paths.get(name);
+  if (!archive) return null;
+  if (!gameData.archiveIndices.has(name)) {
+    gameData.archiveIndices.set(name,indexMeshArchive(archive).catch(error=>{
+      gameData.archiveIndices.delete(name);
+      throw error;
+    }));
+  }
+  return gameData.archiveIndices.get(name);
+}
+
+async function findGameAsset(gameData,path,archives) {
   const loose=gameData.paths.get(path) ?? await gameData.readLoose?.(path);
   if (loose) return { file:loose, source:'loose file' };
-  for (const name of baseMeshArchives) {
-    const archive=gameData.paths.get(name);
-    if (!archive) continue;
-    let index=gameData.archiveIndices.get(name);
-    if (!index) {
-      index=indexMeshArchive(archive).catch(error=>{
-        gameData.archiveIndices.delete(name);
-        throw error;
-      });
-      gameData.archiveIndices.set(name,index);
-    }
-    const file=await findMeshInArchive(await index,path);
-    if (file) return { file, source:archive.name };
+  for (const name of archives) {
+    const index=await gameArchiveIndex(gameData,name);
+    if (!index) continue;
+    const file=await findMeshInArchive(index,path);
+    if (file) return { file, source:index.file.name };
   }
   return null;
 }
+
+const findGameMeshFile=(gameData,path)=>findGameAsset(gameData,path,baseMeshArchives);
 
 async function loadTemplateNif(gameData,path) {
   const found=await findGameMeshFile(gameData,path);

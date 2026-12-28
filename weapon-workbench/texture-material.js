@@ -32,7 +32,21 @@ function textureMaterialPaths(raw) {
       nifTexturePath(paths[key]);
     }
   }
-  return paths;
+  return {...paths,settings:`${sidecar}.toml`};
+}
+
+function exportTextureMaterials(materials) {
+  const entries=[...materials.values()].flatMap(material=>material.entries.map(({path,file})=>[path,file]));
+  const paths=new Set(entries.map(([path])=>path.toLowerCase()));
+  for (const material of materials.values()) {
+    if (!material.nifSlots.pbr) continue;
+    const path=textureMaterialPaths(material.path).settings;
+    const key=path.toLowerCase();
+    if (paths.has(key)) continue;
+    entries.push([path,'metal_gain = 1\n']);
+    paths.add(key);
+  }
+  return entries;
 }
 
 async function materialDdsSource(file,{cube=false,authored=false,allowed}={}) {

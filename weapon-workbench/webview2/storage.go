@@ -526,7 +526,7 @@ func (s *storage) restoreGame(source gameSource) *gameFiles {
 	result := &gameFiles{Master: master}
 	if source.Folder {
 		result.Archives = make(map[string]*gameFile)
-		for _, name := range []string{"update.bsa", "fallout - meshes.bsa"} {
+		for _, name := range []string{"update.bsa", "fallout - meshes.bsa", "fallout - sound.bsa"} {
 			if file := s.registerGameFile(root, filepath.Join(root, name)); file != nil {
 				result.Archives[name] = file
 			}
@@ -541,19 +541,19 @@ func (s *storage) restoreGame(source gameSource) *gameFiles {
 }
 
 func nifPath(root, key string) (string, error) {
-	if !strings.HasSuffix(strings.ToLower(key), ".nif") {
+	if !strings.HasPrefix(key, "meshes/") || !strings.HasSuffix(strings.ToLower(key), ".nif") {
 		return "", errors.New("invalid template NIF path")
 	}
 	return meshFilePath(root, key)
 }
 
 func meshFilePath(root, key string) (string, error) {
-	if root == "" || !strings.HasPrefix(key, "meshes/") {
-		return "", errors.New("invalid game mesh path")
+	if root == "" {
+		return "", errors.New("invalid game asset path")
 	}
 	for _, part := range strings.Split(key, "/") {
 		if part == "" || part == "." || part == ".." || strings.ContainsAny(part, `\:<>|?*"`) || strings.HasSuffix(part, ".") || strings.HasSuffix(part, " ") {
-			return "", errors.New("invalid game mesh path")
+			return "", errors.New("invalid game asset path")
 		}
 	}
 	return filepath.Join(root, filepath.FromSlash(key)), nil
@@ -561,7 +561,9 @@ func meshFilePath(root, key string) (string, error) {
 
 func (s *storage) looseGameFile(directory, key string) *gameFile {
 	extension := strings.ToLower(filepath.Ext(key))
-	if extension != ".nif" && extension != ".kf" {
+	mesh := strings.HasPrefix(key, "meshes/") && (extension == ".nif" || extension == ".kf")
+	sound := strings.HasPrefix(key, "sound/") && (extension == ".wav" || extension == ".ogg")
+	if !mesh && !sound {
 		return nil
 	}
 	root := s.gameRoots[directory]

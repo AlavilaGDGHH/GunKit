@@ -20,20 +20,21 @@ const gunModEffects=new Map([
   [16,{name:'Suppressor'}],
 ]);
 const initialGunModAlignment=()=>['1','0','0','0','0','0','0'];
-const emptyGunMod=()=>({enabled:false,name:'',description:'',value:'0',effect:0,amount:'0',second:'1',file:null,groups:[],poses:{}});
+const emptyGunMod=()=>({enabled:false,name:'',description:'',value:'0',effect:0,amount:'0',second:'1',file:null,groups:[],poses:{},hiddenGroups:{}});
 const emptyGunScope=()=>({enabled:false,nightVision:false,overlay:null,choice:''});
 const gunModUi={slots:Array.from({length:3},emptyGunMod),slot:0,side:'third',group:0,loading:false,
   scope:emptyGunScope(),scene:null,meshes:[],viewport:null,scenes:new WeakMap(),models:new WeakMap()};
 const gunModCurrent=()=>gunModUi.slots[gunModUi.slot];
 const enabledGunMods=()=>gunModUi.slots.flatMap((mod,index)=>mod.enabled ? [{...mod,index}] : []);
 const gunModPose=(mod,side)=>mod.poses[side] ?? mod.poses.third;
+const gunModWeaponSide=(side,assets)=>side==='first' && assets.first ? 'first' : assets.third ? 'third' : null;
 const gunModStatus=(message,error=false)=>{
   $('gun-mod-status').textContent=message;
   $('gun-mod-status').dataset.error=String(error);
 };
 
 async function gunModBase(side,assets=ui,templateId=Number.parseInt(ui.template,16)) {
-  const selected=side==='first' && assets.first ? 'first' : assets.third ? 'third' : null;
+  const selected=gunModWeaponSide(side,assets);
   let file=selected && (assets.rigExports?.[selected]?.() ?? assets[selected]);
   if (!file) {
     const template=assets.master?.weapons.get(templateId);
@@ -92,6 +93,7 @@ function renderGunMods() {
   $('gun-mod-file').textContent=mod.file?.name ?? 'No attachment mesh imported';
   $('gun-mod-clear').hidden=!mod.file;
   renderGunScope();
+  renderWeaponSounds();
 }
 
 function renderGunScope() {
@@ -156,10 +158,51 @@ function gunModAlignPreview() {
   });
 }
 
+const hiddenWeaponGroups=(scene,groups)=>new Set(groups.filter(({source,name})=>scene.shapes.get(source)?.name===name).map(({source})=>source));
+const visibleWeaponScene=(scene,hidden)=>({...scene,wireframes:scene.wireframes.filter(({source})=>!hidden.has(source))});
+const weaponGroupLabel=(name,source)=>`${name || 'Unnamed group'} · #${source}`;
+
+function renderGunModHiddenGroups(keepView=false) {
+  const {scene,side,viewport}=gunModUi;
+  const saved=gunModCurrent().hiddenGroups[side] ?? [];
+  const hidden=scene ? hiddenWeaponGroups(scene,saved) : new Set();
+  const picker=$('gun-mod-hide-group');
+  const visible=document.createElement('optgroup'), restore=document.createElement('optgroup');
+  visible.label='Hide';
+  restore.label='Show again';
+  for (const [source,{name}] of scene?.shapes ?? []) {
+    if (!hidden.has(source)) visible.append(new Option(weaponGroupLabel(name,source),`hide:${source}`));
+  }
+  for (const [i,{name,source}] of saved.entries()) {
+    const missing=hidden.has(source) ? '' : ' (unavailable)';
+    restore.append(new Option(weaponGroupLabel(name,source)+missing,`show:${i}`));
+  }
+  picker.replaceChildren(new Option('Choose a group',''),visible,restore);
+  picker.disabled=gunModUi.loading || (!visible.children.length && !restore.children.length);
+  $('gun-mod-hidden-summary').textContent=saved.length
+    ? `${hidden.size} hidden in this view.${saved.length>hidden.size ? ' Restore unavailable selections and choose their replacements.' : ''}`
+    : scene?.shapes.size ? 'Groups you hide here are removed when this upgrade is installed in this view.'
+    : 'This view has no selectable weapon geometry.';
+  viewport?.reference(scene && visibleWeaponScene(scene,hidden),keepView);
+}
+
+$('gun-mod-hide-group').onchange=event=>{
+  const [action,raw]=event.target.value.split(':');
+  const mod=gunModCurrent(), {side,scene}=gunModUi;
+  const groups=mod.hiddenGroups[side] ??= [];
+  const id=Number(raw);
+  const shape=scene?.shapes.get(id);
+  if (action==='hide' && shape) groups.push({source:id,name:shape.name});
+  if (action==='show') groups.splice(id,1);
+  renderGunModHiddenGroups(true);
+};
+
 async function showGunModBase() {
   gunModUi.loading=true;
   gunModUi.scene=null;
   $('gun-mod-view').disabled=$('gun-mod-model').disabled=true;
+  $('gun-mod-copy-transform').disabled=true;
+  $('gun-mod-hide-group').disabled=true;
   gunModStatus('Loading the weapon mesh…');
   try {
     const mod=gunModCurrent();
@@ -167,11 +210,9 @@ async function showGunModBase() {
     gunModUi.viewport?.model(gunModUi.meshes);
     const {scene,file}=await gunModBase(gunModUi.side);
     gunModUi.scene=scene;
-    gunModUi.viewport?.reference(scene);
     $('gun-mod-base-name').textContent=file.name;
     gunModStatus('');
   } catch (error) {
-    gunModUi.viewport?.reference(null);
     $('gun-mod-base-name').textContent='Weapon mesh unavailable';
     gunModStatus(error.message,true);
   } finally {
@@ -179,6 +220,8 @@ async function showGunModBase() {
     $('gun-mod-view').disabled=$('gun-mod-model').disabled=false;
     const alignment=gunModPose(gunModCurrent(),gunModUi.side)?.alignment ?? initialGunModAlignment();
     for (const [i,key] of rigAxes.entries()) $(`gun-mod-${key}`).value=alignment[i];
+    $('gun-mod-copy-transform').disabled=!ui.rigSnapshots[gunModWeaponSide(gunModUi.side,ui)];
+    renderGunModHiddenGroups();
     gunModPreview();
   }
 }
@@ -228,6 +271,17 @@ $('gun-mod-clear').onclick=()=>{
   renderGunMods();
 };
 const gunModAxisLabels=['Scale','X offset','Y offset','Z offset','X rotation °','Y rotation °','Z rotation °'];
+$('gun-mod-copy-transform').onclick=()=>{
+  const snapshot=ui.rigSnapshots[gunModWeaponSide(gunModUi.side,ui)];
+  if (!snapshot) return;
+  const alignment=gunModSetPose().alignment;
+  for (const [i,key] of rigAxes.entries()) {
+    alignment[i]=snapshot.alignment[i];
+    $(`gun-mod-${key}`).value=alignment[i];
+  }
+  gunModAlignPreview();
+  gunModStatus('Copied the weapon scale, position, and rotation for this view.');
+};
 for (const [i,key] of rigAxes.entries()) {
   const label=document.createElement('label'),input=document.createElement('input');
   label.textContent=gunModAxisLabels[i];
@@ -306,6 +360,13 @@ async function loadProjectGunMods(raw) {
       && Array.isArray(mod.groups) && mod.groups.every(id=>Number.isSafeInteger(id) && id>=0)
       && mod.poses && typeof mod.poses==='object' && !Array.isArray(mod.poses),'Invalid Gun Mods project settings.');
     mod.second ??= '1';
+    mod.hiddenGroups ??= {};
+    requireValue(typeof mod.hiddenGroups==='object' && !Array.isArray(mod.hiddenGroups)
+      && Object.entries(mod.hiddenGroups).every(([side,groups])=>['first','third'].includes(side)
+        && Array.isArray(groups) && groups.length<=20000
+        && groups.every(group=>Number.isInteger(group?.source) && group.source>=0 && group.source<20000
+          && typeof group.name==='string' && group.name.length<=65536)
+        && new Set(groups.map(group=>group.source)).size===groups.length),'Invalid hidden weapon groups in project.');
     requireValue(typeof mod.second==='string' && mod.second.length<=32,'Invalid secondary Gun Mods effect value.');
     const expected=mod.file ? (await gunModModel(mod.file)).length : 0;
     requireValue(mod.groups.length===expected,'The attachment polygon groups no longer match the project.');
@@ -332,7 +393,8 @@ async function loadProjectGunScope(scope=emptyGunScope()) {
 
 async function prepareGunModExport(project,assets) {
   if (project.mode!=='esp') return null;
-  const active=enabledGunMods().map(mod=>({...mod,groups:mod.groups.slice(),poses:structuredClone(mod.poses)}));
+  const active=enabledGunMods().map(mod=>({...mod,groups:mod.groups.slice(),poses:structuredClone(mod.poses),
+    hiddenGroups:structuredClone(mod.hiddenGroups)}));
   const scope={...gunModUi.scope};
   const template=assets.master.weapons.get(project.template);
   const entries=[],slots=[];
@@ -374,8 +436,11 @@ async function prepareGunModExport(project,assets) {
     const model=`${root}item-${index+1}.nif`;
     const itemFile=new File([buildRigNif(emptyRigReference(),meshes,rigTransform())],`item-${index+1}.nif`);
     nifEntry(model,(await addDroppedCollision(itemFile,assets.collisionMode)).file);
-    const parts={};
+    const parts={}, hidden={};
     for (const [side,scene] of [['third',third],['first',first]]) {
+      const saved=mod.hiddenGroups[side] ?? [];
+      hidden[side]=hiddenWeaponGroups(scene,saved);
+      requireValue(hidden[side].size===saved.length,`Review the hidden weapon groups for ${name} in the ${side==='first'?'first-person':'world'} view. The mesh has changed.`);
       const poseSide=side==='first' && !mod.poses.first && first===third ? 'third' : side;
       const alignment=gunModPose(mod,poseSide)?.alignment ?? initialGunModAlignment();
       const placement=rigAlignment(alignment.map(value=>value===''?NaN:Number(value)),true);
@@ -385,7 +450,7 @@ async function prepareGunModExport(project,assets) {
         return {mesh,placement,node};
       });
     }
-    slots.push({index,name,description,model,effect:mod.effect,amount,second,value:worth,parts,hasFirstPose:Boolean(mod.poses.first)});
+    slots.push({index,name,description,model,effect:mod.effect,amount,second,value:worth,parts,hidden,hasFirstPose:Boolean(mod.poses.first)});
   }
   const selected=slots.reduce((mask,mod)=>mask | (1<<mod.index),0), variants=[];
   for (let mask=1;mask<=7;mask++) {
@@ -393,13 +458,18 @@ async function prepareGunModExport(project,assets) {
     const applied=slots.filter(mod=>mask & (1<<mod.index));
     const world=`${root}world-${mask}.nif`, firstModel=`${root}first-${mask}.nif`;
     const thirdParts=applied.flatMap(mod=>mod.parts.third), firstParts=applied.flatMap(mod=>mod.parts.first);
-    const thirdBytes=attachRigMeshes(third,thirdParts,fitDroppedCollision(third,assets.collisionMode,thirdParts));
+    const thirdHidden=new Set(applied.flatMap(mod=>[...mod.hidden.third]));
+    const firstHidden=new Set(applied.flatMap(mod=>[...mod.hidden.first]));
+    const collision=fitDroppedCollision(visibleWeaponScene(third,thirdHidden),assets.collisionMode,thirdParts);
+    const thirdBytes=attachRigMeshes(third,thirdParts,collision,thirdHidden);
     nifEntry(world,thirdBytes);
-    const same=first===third && applied.every(mod=>!mod.hasFirstPose);
-    if (!same) nifEntry(firstModel,attachRigMeshes(first,firstParts));
+    const same=first===third && applied.every(mod=>!mod.hasFirstPose)
+      && firstHidden.size===thirdHidden.size && [...firstHidden].every(id=>thirdHidden.has(id));
+    if (!same) nifEntry(firstModel,attachRigMeshes(first,firstParts,null,firstHidden));
     variants.push({mask,world,first:same?world:firstModel});
   }
   return {slots,variants,entries,scope:scopeRecord};
 }
 
+initializeWeaponSounds();
 renderGunMods();

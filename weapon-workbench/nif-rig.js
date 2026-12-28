@@ -39,12 +39,12 @@ const referenceShapeTypes = new Set(['NiTriShape','NiTriStrips','BSSegmentedTriS
 function readNifAvObject(r, bs) {
   const nameIndex=r.i32();
   r.refs(); r.i32();
-  const flags=bs>26 ? r.u32() : r.u16();
+  const flagsAt=r.offset, flags=bs>26 ? r.u32() : r.u16();
   const p=r.floats(3), rotation=r.floats(9), s=r.float();
   r.refs();
   const collisionAt=r.offset, collision=r.i32();
   requireValue(s>0 && s<=1e6 && [...p,...rotation].every(v=>Number.isFinite(v) && Math.abs(v)<=1e9),'Reference NIF has an invalid transform.');
-  return {nameIndex,flags,local:{p,r:rotation,s},collisionAt,collision};
+  return {nameIndex,flagsAt,flags,local:{p,r:rotation,s},collisionAt,collision};
 }
 
 function composeRigTransform(parent, local) {
@@ -154,21 +154,23 @@ async function importRigReference(file) {
   const {ids,strings,roots,document}=await readGamebryoBlocks(file,'.nif');
   const {bs,types,blocks}=document;
   requireValue(roots.length===1 && rigNodeTypes.has(types[ids[roots[0]]]),'Use a NIF with one supported scene root.');
-  const nodes = [], wireframes = [];
+  const nodes = [], wireframes = [], shapes = new Map();
   const budget = {vertices:400000, triangles:400000};
   let skippedShapes=0, hasCollision=false;
   function addWireframe(id, parent) {
     if (!referenceShapeTypes.has(types[ids[id]])) return;
     try {
       const shape=nifReader(blocks[id]);
-      const {flags,local,collision}=readNifAvObject(shape,bs);
+      const {nameIndex,flagsAt,flags,local,collision}=readNifAvObject(shape,bs);
       hasCollision ||= collision>=0;
+      const dataAt=shape.offset;
       const data=shape.i32(), skin=shape.i32();
-      if (flags&1) return;
+      if (flags&1 || data<0) return;
+      shapes.set(id,{name:strings[nameIndex] || '',flagsAt,dataAt});
       const type=types[ids[data]];
       if (skin>=0 || (type!=='NiTriShapeData' && type!=='NiTriStripsData')) { skippedShapes++; return; }
       const wireframe=readReferenceWireframe(blocks[data],type,composeRigTransform(parent,local),budget);
-      if (wireframe) wireframes.push(wireframe);
+      if (wireframe) wireframes.push({...wireframe,source:id});
     } catch {
       skippedShapes++;
     }
@@ -196,7 +198,7 @@ async function importRigReference(file) {
     }
   }
   visit(roots[0],-1,0);
-  return {nodes,wireframes,skippedShapes,hasCollision,document};
+  return {nodes,wireframes,shapes,skippedShapes,hasCollision,document};
 }
 
 class NifWriter {
@@ -247,7 +249,8 @@ function buildRigNif(nodes, meshes, placement) {
   nodes.forEach((node,i) => { if (i) nodeBlocks[node.parent].children.push(i); });
   for (const mesh of meshes) {
     const parent = nodes[mesh.node], out = nodeBlocks[mesh.node];
-    const name=`${parent.name || 'Part'}:${out.count++}`;
+    const fallback=`${parent.name || 'Part'}:${out.count++}`;
+    const name=mesh.name || fallback;
     out.children.push(writeRigShape(mesh,parent,placement,name,{block,object,avObject}));
   }
   nodes.forEach((node,i) => {
@@ -324,12 +327,20 @@ function writeRigShape(mesh,parent,placement,name,{block,object,avObject}) {
   return id;
 }
 
-// Append new geometry under existing NiNodes without rewriting the original geometry,
-// materials, animation controllers, collision, or reference indices.
-function attachRigMeshes(scene, attachments, collision=null) {
+// Keep original block indices and scene order so node and texture references stay valid.
+function attachRigMeshes(scene, attachments, collision=null, hidden=new Set()) {
   const doc=scene.document;
   requireValue(doc.bs===34,'Writing geometry or collision requires a Bethesda 34 New Vegas NIF.');
   const types=doc.types.slice(), indexes=doc.typeIndexes.slice(), originals=doc.blocks.slice(), extra=[];
+  for (const id of hidden) {
+    const {flagsAt,dataAt}=scene.shapes.get(id);
+    const raw=originals[id].slice(), shape=view(raw);
+    shape.setUint32(flagsAt,shape.getUint32(flagsAt,true)|1,true);
+    // A visibility track can override the hidden flag. Clear the geometry reference
+    // as well so the group stays absent through animations.
+    shape.setInt32(dataAt,-1,true);
+    originals[id]=raw;
+  }
   const strings=doc.rawStrings.slice(), stringIds=new Map();
   let longest=doc.longestString;
   const index=name=>{

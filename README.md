@@ -6,7 +6,7 @@ GunKit is an offline desktop editor for NVForever weapon mods.
 
 Download and extract the Windows ZIP, then run `GunKit.exe`. GunKit uses the Microsoft Edge WebView2 Evergreen Runtime installed on your PC. If GunKit prompts for it, install the runtime once. GunKit can run offline afterward.
 
-- [GunKit RV.1.0 for Windows x64](https://github.com/AlavilaGDGHH/GunKit/releases/tag/RV.1.0)
+- [Latest GunKit release for Windows x64](https://github.com/AlavilaGDGHH/GunKit/releases/latest)
 - [Microsoft WebView2 download](https://developer.microsoft.com/microsoft-edge/webview2/#download-section)
 
 Use **Open project** to resume an existing `gunkit-project.json` project. Keep the project's `assets/` folder beside its JSON. In **Setup**, select your local New Vegas Data folder to use weapon templates and game assets.
@@ -16,7 +16,7 @@ Use **Open project** to resume an existing `gunkit-project.json` project. Keep t
 The source is in `weapon-workbench/`. Build the Windows x64 ZIP with Python 3 and Go 1.25 or later.
 
 ```sh
-python3 weapon-workbench/webview2/build_windows.py GunKit-RV.1.0-Windows-x64.zip
+python3 weapon-workbench/webview2/build_windows.py GunKit-RV.1.1-Windows-x64.zip
 ```
 
 The build embeds the editor and the compiled Code Mod components checked into `weapon-workbench/codemod/`. To rebuild those components from Rust source, install the `wasm32-wasip2` target and run the component build before packaging.
