@@ -22,7 +22,7 @@ To make your own pack, copy `Translations/GunKit-English-template.json` from the
 The source is in `weapon-workbench/`. Build the Windows x64 ZIP with Python 3 and Go 1.25 or later.
 
 ```sh
-python3 weapon-workbench/webview2/build_windows.py GunKit-RV.1.2-Windows-x64.zip
+python3 weapon-workbench/webview2/build_windows.py GunKit-RV.1.1.1-Windows-x64.zip
 ```
 
 The build embeds the editor and the compiled Code Mod components checked into `weapon-workbench/codemod/`. To rebuild those components from Rust source, install the `wasm32-wasip2` target and run the component build before packaging.
