@@ -19,6 +19,7 @@ const authoredTextureSlots = {
 };
 const materialSlots = {...classicTextureSlots,...authoredTextureSlots};
 const isDdsInput = (file) => /\.dds$/i.test(file.name);
+const validGlowIntensity = value => typeof value==='number' && value>=0 && Number.isFinite(Math.fround(value));
 
 function textureMaterialPaths(raw) {
   const diffuse=nifTexturePath(raw).replaceAll('\\','/');
@@ -92,7 +93,8 @@ function prepareOrm(maps) {
 }
 
 async function convertTextureMaterial(settings,report=()=>{}) {
-  const { path,files,pbr,flip,specularAlpha }=settings;
+  const { path,files,pbr,flip,specularAlpha,glowIntensity=1 }=settings;
+  requireValue(!files.glow || validGlowIntensity(glowIntensity),message('texture.glow.invalid-intensity'));
   const paths=textureMaterialPaths(path), entries=[];
   const nifSlots={diffuse:paths.diffuse,normal:'',glow:'',height:'',cube:'',envMask:'',specular:false,pbr:false};
   const read = readTextureImage;
@@ -115,6 +117,7 @@ async function convertTextureMaterial(settings,report=()=>{}) {
     if (!files[key] || key==='specular' || key==='normal') continue;
     await put(key,files[key],'bc3',slot.role,{cube:key==='cube'});
   }
+  if (nifSlots.glow) nifSlots.glowIntensity=glowIntensity;
   if (files.normal || files.specular) {
     let normal=files.normal;
     if (flip || files.specular) {

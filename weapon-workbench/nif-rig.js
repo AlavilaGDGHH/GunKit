@@ -300,7 +300,7 @@ function writeRigShape(mesh,parent,placement,name,{block,object,avObject}) {
     material.floats([1,1,1]); // Emissive color.
     material.float(10); // Engine's default glossiness.
     material.float(1); // Alpha.
-    material.float(1); // Emissive multiplier.
+    material.float(mesh.glowIntensity ?? 1); // Emissive multiplier.
     properties.push(id);
   }
   avObject(shape,name,rigTransform(),properties,0x0008000e);

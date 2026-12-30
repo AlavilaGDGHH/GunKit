@@ -24,6 +24,7 @@ function initializeTexturePath() {
 function renderTextureRows() {
   const pbr=$('texture-pbr').checked;
   $('texture-authored').hidden=!pbr;
+  $('texture-glow-settings').hidden=$('texture-glow-intensity').disabled=!textureUi.files.glow;
   let paths={};
   try { paths=textureMaterialPaths(value('texture-diffuse-path')); } catch { /* Incomplete input while editing. */ }
   for (const [id,keys] of [['texture-classic-count',classicExtraKeys],['texture-pbr-count',pbrExtraKeys]]) {
@@ -82,6 +83,7 @@ function setTextureDraft(settings,id=0) {
   $('texture-pbr').checked=settings?.pbr ?? false;
   $('texture-normal-orientation').value=settings?.flip?'up':'down';
   $('texture-specular-alpha').checked=settings?.specularAlpha ?? true;
+  $('texture-glow-intensity').value=settings?.glowIntensity ?? 1;
   setLocalizedText($('texture-convert'),id?message("ui.convert-update-material"):message("ui.convert-add-material"));
   initializeTexturePath();
   textureStatus('');
@@ -144,16 +146,29 @@ $('texture-use-name').onclick=()=>{
   textureStatus('');
 };
 $('texture-new').onclick=()=>{setTextureDraft();$('texture-diffuse-path').focus();$('texture-diffuse-path').select();};
+
+function readTextureDraftSettings() {
+  return {path:value('texture-diffuse-path'),pbr:$('texture-pbr').checked,flip:value('texture-normal-orientation')==='up',
+    specularAlpha:$('texture-specular-alpha').checked,glowIntensity:Number(value('texture-glow-intensity') || '1'),
+    files:{...textureUi.files}};
+}
+
 $('texture-convert').onclick=async()=>{
   const job=++textureUi.job;
-  const settings={path:value('texture-diffuse-path'),pbr:$('texture-pbr').checked,flip:value('texture-normal-orientation')==='up',specularAlpha:$('texture-specular-alpha').checked,files:{...textureUi.files}};
+  const settings=readTextureDraftSettings();
   const editId=textureUi.editId;
   textureUi.converting=ui.textureConverting=true;
   refreshModExportButton();
   $('texture-zip').disabled=true;
   $('texture-form').disabled=$('texture-new').disabled=$('texture-convert').disabled=true;
   try {
-    const material=await convertTextureMaterial(settings,(message)=>{if (job===textureUi.job) textureStatus(message);});
+    const previous=ui.materials.get(editId), saved=previous?.settings;
+    const sameTextures=saved && previous.nifSlots.glow && settings.files.glow
+      && ['path','pbr','flip','specularAlpha'].every(key=>saved[key]===settings[key])
+      && Object.keys(materialSlots).every(key=>saved.files?.[key]===settings.files[key]);
+    requireValue(!settings.files.glow || validGlowIntensity(settings.glowIntensity),message('texture.glow.invalid-intensity'));
+    const material=sameTextures ? {...previous,nifSlots:{...previous.nifSlots,glowIntensity:settings.glowIntensity}}
+      : await convertTextureMaterial(settings,(message)=>{if (job===textureUi.job) textureStatus(message);});
     if (job!==textureUi.job) return;
     const taken = new Set([...ui.materials].filter(([id])=>id!==editId).flatMap(([,m])=>m.entries.map(e=>e.path.toLowerCase())));
     const conflict = material.entries.find(entry=>taken.has(entry.path.toLowerCase()));

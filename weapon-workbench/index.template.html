@@ -224,7 +224,15 @@
           </div>
           <h3 class="texture-heading" data-l10n="ui.classic-nif-slots">Classic NIF slots</h3>
           <div id="texture-classic"></div>
-          <details class="texture-extras"><summary><span data-l10n="ui.additional-classic-maps">Additional classic maps</span><span id="texture-classic-count"></span></summary><div id="texture-classic-extras"></div></details>
+          <details class="texture-extras">
+            <summary><span data-l10n="ui.additional-classic-maps">Additional classic maps</span><span id="texture-classic-count"></span></summary>
+            <div id="texture-classic-extras"></div>
+            <label class="subform" id="texture-glow-settings" hidden>
+              <span data-l10n="texture.glow.intensity">Glow intensity</span>
+              <input id="texture-glow-intensity" type="number" min="0" step="any" value="1" aria-describedby="texture-glow-intensity-help" disabled>
+              <small id="texture-glow-intensity-help" data-l10n="texture.glow.intensity-help">1 is the default. Use 0 to turn off emission or try 2 for a brighter glow.</small>
+            </label>
+          </details>
           <label class="check-row texture-heading"><input type="checkbox" id="texture-pbr"> <span data-l10n="ui.add-nvforever-authored-pbr-maps">Add NVForever authored PBR maps</span></label>
           <div id="texture-authored" hidden>
             <p class="hint"><span data-l10n="ui.use-a-packed-orm-or-open">Use a packed ORM or open</span> <strong data-l10n="ui.additional-pbr-maps">Additional PBR maps</strong> <span data-l10n="ui.to-add-separate-maps-nvforever-loads-them">to add separate maps. NVForever loads them from</span> <code>textures/pbr/</code> <span data-l10n="ui.with">with</span> <strong data-l10n="ui.authored-materials">Authored materials</strong> <span data-l10n="ui.enabled-gunkit-exports-a-material-toml-with">enabled. GunKit exports a material TOML with metal gain set to 1.</span></p>

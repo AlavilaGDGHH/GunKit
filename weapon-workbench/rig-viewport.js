@@ -54,7 +54,7 @@ function createRigViewport(canvas, joints, {pick, report, selectNode, moveNodeBy
     varying vec2 texCoord;
     uniform vec3 tint;
     uniform bool picking;
-    uniform float opacity;
+    uniform float opacity, glowIntensity;
     uniform vec4 maps;
     uniform sampler2D diffuseMap, normalMap, ormMap, glowMap;
     void main() {
@@ -86,7 +86,7 @@ function createRigViewport(canvas, joints, {pick, report, selectNode, moveNodeBy
       float gloss = pow(max(0.0,dot(n,normalize(light+vec3(0.0,0.0,-1.0)))),mix(75.0,5.0,orm.g));
       vec3 color = base*(0.25*orm.r+0.75*lambert)*(1.0-0.65*orm.b);
       color += gloss*mix(vec3(0.045+normalSample.a*maps.y*0.13),base,orm.b);
-      color += maps.w*base*pow(texture2D(glowMap,uv).rgb,vec3(2.2));
+      color += maps.w*base*pow(texture2D(glowMap,uv).rgb,vec3(2.2))*glowIntensity;
       gl_FragColor = vec4(pow(clamp(color,0.0,1.0),vec3(1.0/2.2)),opacity);
     }
   `));
@@ -94,7 +94,7 @@ function createRigViewport(canvas, joints, {pick, report, selectNode, moveNodeBy
   requireValue(gl.getProgramParameter(program,gl.LINK_STATUS), 'The 3D preview program could not start.');
   gl.useProgram(program);
   const attrs = Object.fromEntries(['position','normal','uv'].map(name => [name,gl.getAttribLocation(program,name)]));
-  const unif = Object.fromEntries(['model','camera','offset','center','stretch','perspective','clipOffset','picking','tint','opacity','maps','diffuseMap','normalMap','ormMap','glowMap'].map(name => [name,gl.getUniformLocation(program,name)]));
+  const unif = Object.fromEntries(['model','camera','offset','center','stretch','perspective','clipOffset','picking','tint','opacity','glowIntensity','maps','diffuseMap','normalMap','ormMap','glowMap'].map(name => [name,gl.getUniformLocation(program,name)]));
   for (const index of Object.values(attrs)) gl.enableVertexAttribArray(index);
   for (const [i,name] of ['diffuseMap','normalMap','ormMap','glowMap'].entries()) gl.uniform1i(unif[name],i);
   gl.enable(gl.DEPTH_TEST);
@@ -104,7 +104,7 @@ function createRigViewport(canvas, joints, {pick, report, selectNode, moveNodeBy
   let camera = rigIdentity, center = [0,0,0], stretch = [1,1,1];
   let perspective=[0,0,0], projection='orthographic', snapped=null, framed=null, editMode='', materialPreview=false;
   let frame = 0, pointer, viewUp = rigViewAxes['+Z'], panMode=false, pan=[0,0,0];
-  let meshNodes=[], moveNode=-1, previewFiles=[];
+  let meshNodes=[], moveNode=-1, previewMaterials=[];
   const texturePreview=createMaterialPreview(gl,()=>redraw(),report);
 
   function resize() {
@@ -227,7 +227,9 @@ function createRigViewport(canvas, joints, {pick, report, selectNode, moveNodeBy
       const color = isPick ? [(code & 255)/255,(code >>> 8)/255,0] : i===selected ? [0.84,0.95,0.50] : shape.color.map(v => 0.25 + 0.65*v);
       gl.uniform3fv(unif.tint,color);
       gl.uniform3fv(unif.offset,shapeOffset(i));
-      gl.uniform4fv(unif.maps,texturePreview.bind(isPick ? null : previewFiles[i]));
+      const material=previewMaterials[i];
+      gl.uniform1f(unif.glowIntensity,material?.glowIntensity ?? 1);
+      gl.uniform4fv(unif.maps,texturePreview.bind(isPick ? null : material?.files));
       drawShape(shape);
     });
     if (!isPick && materialPreview && shapes[selected] && hasStencil) drawOutline();
@@ -512,8 +514,11 @@ function createRigViewport(canvas, joints, {pick, report, selectNode, moveNodeBy
       ({nodes,placement,selected,highlighted,showNodes,showNodeNames,showReference,moveNode}=state);
       materialPreview=Boolean(state.materials);
       meshNodes=state.meshes.map(mesh=>mesh.node);
-      previewFiles=state.materials ? state.meshes.map(mesh=>mesh.hasUV ? rigMaterialFiles(state.materials.get(mesh.materialId)) : []) : [];
-      texturePreview.prepare(previewFiles);
+      previewMaterials=state.materials ? state.meshes.map(mesh=>{
+        const material=mesh.hasUV ? state.materials.get(mesh.materialId) : null;
+        return {files:rigMaterialFiles(material),glowIntensity:material?.nifSlots.glowIntensity};
+      }) : [];
+      texturePreview.prepare(previewMaterials.map(material=>material.files));
       redraw();
     },
     reset:resetView,

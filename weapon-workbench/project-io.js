@@ -30,8 +30,7 @@ function captureRigState() {
 function captureTextureDraft() {
   return {
     editId:textureUi.editId, autoPath:textureUi.autoPath, nextId:textureUi.nextId,
-    settings:{path:value('texture-diffuse-path'),pbr:$('texture-pbr').checked,flip:value('texture-normal-orientation')==='up',
-      specularAlpha:$('texture-specular-alpha').checked,files:{...textureUi.files}},
+    settings:readTextureDraftSettings(),
   };
 }
 
@@ -279,7 +278,8 @@ async function openProjectData(data, fromDesktop=false) {
       && ['fp','tp'].every(key=>assets[key].every(clip=>isFile(clip?.file) && typeof clip.name==='string'))
       && assets.textures.every(entry=>isFile(entry?.file) && typeof entry.path==='string' && entry.path.startsWith('textures/'))
       && Array.isArray(materials) && materials.every(pair=>Array.isArray(pair) && Number.isSafeInteger(pair[0]) && pair[0]>0
-        && typeof pair[1]?.path==='string' && pair[1].nifSlots && Array.isArray(pair[1].entries)
+        && typeof pair[1]?.path==='string' && pair[1].nifSlots && validGlowIntensity(pair[1].nifSlots.glowIntensity ?? 1)
+        && Array.isArray(pair[1].entries)
         && pair[1].entries.every(entry=>isFile(entry?.file) && typeof entry.path==='string' && entry.path.startsWith('textures/')))
       && draft?.settings?.files && Object.values(draft.settings.files).every(isFile),'Invalid texture, mesh, or animation slots in project.');
     activeRig=await loadRigState(data.rig);
