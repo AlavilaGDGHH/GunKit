@@ -144,7 +144,7 @@ function renderAmmoSettings() {
   const template=master?.weapons.get(Number.parseInt(ui.template,16));
   const templateId=full && template ? recordForm(template.fields,'NAM0') : 0;
   const inherited=master && (master.ammunition.get(templateId) ?? master.ammoLists.get(templateId));
-  const choices=[new Option(inherited ? `Inherit · ${ammoLabel(inherited)}` : 'Inherit from weapon template','')];
+  const choices=[localizedOption(inherited ? message("ui.inherit-value1-2",{value1:ammoLabel(inherited)}) : message("ui.inherit-from-weapon-template"),'')];
   const rounds=vanilla.map(ammo=>new Option(ammoLabel(ammo),hex(ammo.id)));
   list.replaceChildren(...choices,...rounds);
   if (full && master?.ammoLists.size) {
@@ -153,7 +153,7 @@ function renderAmmoSettings() {
     for (const entry of [...master.ammoLists.values()].sort(ammoSort)) group.append(new Option(ammoLabel(entry),hex(entry.id)));
     list.append(group);
   }
-  if (choice && ![...list.options].some(option=>option.value===choice)) list.add(new Option(`Unavailable · ${choice}`,choice));
+  if (choice && ![...list.options].some(option=>option.value===choice)) list.add(localizedOption(message("ui.unavailable-choice",{choice}),choice));
   list.value=choice;
   list.disabled=!master;
   $('ammo-picker-label').hidden=!full && !master;
@@ -165,7 +165,7 @@ function renderAmmoSettings() {
   const existing=state.rounds.find(round=>round.id===ammoUi.selected) ?? state.rounds[0];
   ammoUi.selected=existing?.id ?? null;
   $('ammo-add').disabled=!sources.length || state.next>=customAmmoListId;
-  $('ammo-add').textContent=state.rounds.length ? 'Add ammo variant' : 'Add custom ammo';
+  setLocalizedText($('ammo-add'),state.rounds.length ? message("ui.add-ammo-variant") : message("ui.add-custom-ammo"));
   $('ammo-edit').hidden=!existing;
   if (!existing) {
     renderDps();
@@ -176,15 +176,15 @@ function renderAmmoSettings() {
   $('ammo-keep-vanilla').checked=state.keepVanilla;
   ammoOptions($('ammo-source'),sources.map(ammo=>new Option(ammoLabel(ammo),ammo.id)),existing.source);
   ammoOptions($('ammo-effects'),[
-    new Option('Inherit from ammo template','0'),new Option('No ammo effects','-1'),
-    new Option('Custom effects',customEffectMode),
+    localizedOption(message("ui.inherit-from-ammo-template"),'0'),localizedOption(message("ui.no-ammo-effects"),'-1'),
+    localizedOption(message("ui.custom-effects"),customEffectMode),
     ...vanilla.filter(ammo=>recordField(ammo.fields,'RCIL')).map(ammo=>new Option(ammoLabel(ammo),ammo.id)),
   ],existing.effects);
   renderAmmoEffects(existing);
   for (const [key,field] of ammoEditable) $(field).value=existing[key];
   const source=master?.ammunition.get(existing.source);
-  $('ammo-value').placeholder=source && ammoTemplateUsable(source) ? String(view(recordField(source.fields,'DATA')).getInt32(8,true)) : 'Inherit';
-  $('ammo-weight').placeholder=source && ammoTemplateUsable(source) ? String(+view(recordField(source.fields,'DAT2')).getFloat32(8,true).toPrecision(5)) : 'Inherit';
+  setLocalizedContent($('ammo-value'),"placeholder",source && ammoTemplateUsable(source) ? String(view(recordField(source.fields,'DATA')).getInt32(8,true)) : message("ui.inherit"));
+  setLocalizedContent($('ammo-weight'),"placeholder",source && ammoTemplateUsable(source) ? String(+view(recordField(source.fields,'DAT2')).getFloat32(8,true).toPrecision(5)) : message("ui.inherit"));
   renderDps();
 }
 
@@ -200,13 +200,15 @@ function renderAmmoEffects(round) {
     row.className='ammo-effect-row';
     const select=(label,key,options)=>{
       const input=document.createElement('select'), field=document.createElement('label');
-      input.append(...options.map((name,i)=>new Option(name,i)));
+      input.append(...options.map((_,i)=>localizedOption(message(`ammo.${key}.${i}`),i)));
       input.value=String(effect[key]);
       input.onchange=()=>{
         effect[key]=Number(input.value);
         renderDps();
       };
-      field.append(label,input);
+      const caption=document.createElement('span');
+      setLocalizedText(caption,message(label));
+      field.append(caption,input);
       return field;
     };
     const input=document.createElement('input'), valueLabel=document.createElement('label');
@@ -217,12 +219,13 @@ function renderAmmoEffects(round) {
       effect.value=input.value;
       renderDps();
     };
-    valueLabel.append('Value',input);
+    setLocalizedText(valueLabel,message('ammo.effect-value'));
+    valueLabel.append(input);
     const remove=document.createElement('button');
     remove.className='quiet';
     remove.type='button';
-    remove.textContent='Remove';
-    remove.setAttribute('aria-label',`Remove effect ${index+1}`);
+    setLocalizedText(remove,message("ui.remove"));
+    setLocalizedContent(remove,"aria-label",message("ui.remove-effect-value1",{value1:index+1}));
     remove.onclick=()=>{
       effects.splice(index,1);
       renderAmmoEffects(round);
@@ -230,7 +233,7 @@ function renderAmmoEffects(round) {
       const next=list.children[Math.min(index,effects.length-1)];
       (next?.querySelector('select') ?? add).focus();
     };
-    row.append(select('Effect type','type',ammoEffectTypes),select('Operation','operation',ammoEffectOperations),valueLabel,remove);
+    row.append(select('ammo.effect-type','type',ammoEffectTypes),select('ammo.operation','operation',ammoEffectOperations),valueLabel,remove);
     return row;
   }));
 }
@@ -294,6 +297,6 @@ function initializeAmmoControls() {
   };
   for (const [key,field] of ammoEditable) $(field).oninput=()=>{
     current()[key]=$(field).value;
-    if (key==='name') $('ammo-current').selectedOptions[0].textContent=ammoRoundLabel(current(),$('ammo-current').selectedIndex);
+    if (key==='name') setLocalizedText($('ammo-current').selectedOptions[0],ammoRoundLabel(current(),$('ammo-current').selectedIndex));
   };
 }

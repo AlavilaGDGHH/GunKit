@@ -29,7 +29,7 @@ const enabledGunMods=()=>gunModUi.slots.flatMap((mod,index)=>mod.enabled ? [{...
 const gunModPose=(mod,side)=>mod.poses[side] ?? mod.poses.third;
 const gunModWeaponSide=(side,assets)=>side==='first' && assets.first ? 'first' : assets.third ? 'third' : null;
 const gunModStatus=(message,error=false)=>{
-  $('gun-mod-status').textContent=message;
+  setLocalizedText($('gun-mod-status'),message);
   $('gun-mod-status').dataset.error=String(error);
 };
 
@@ -76,21 +76,20 @@ function gunModSetPose() {
 }
 
 function renderGunMods() {
-  $('gun-mod-slot').replaceChildren(...gunModUi.slots.map((mod,i)=>new Option(
-    `Slot ${i+1}${mod.enabled ? ` · ${mod.name || 'Enabled'}` : ''}`,String(i))));
+  $('gun-mod-slot').replaceChildren(...gunModUi.slots.map((mod,i)=>localizedOption(message("ui.slot-value1-value2",{value1:i+1,value2:mod.enabled ? message('world.named-attachment',{name:mod.name || message('attachment.enabled')}) : ''}),String(i))));
   $('gun-mod-slot').value=String(gunModUi.slot);
   const mod=gunModCurrent();
   $('gun-mod-enabled').checked=mod.enabled;
   for (const key of ['name','description','value','effect','amount','second']) $(`gun-mod-${key}`).value=String(mod[key]);
   const effect=gunModEffects.get(mod.effect);
   $('gun-mod-amount-label').hidden=!effect.amount;
-  $('gun-mod-amount-name').textContent=effect.amount ?? '';
+  setLocalizedText($('gun-mod-amount-name'),effect.amount ? message(`attachment.effect.${mod.effect}.amount`) : '');
   $('gun-mod-amount').min=String(effect.min ?? 0);
   $('gun-mod-amount').step=effect.integer ? '1' : 'any';
   $('gun-mod-second-label').hidden=!effect.second;
   $('gun-mod-effect-hint').hidden=!effect.hint;
-  $('gun-mod-effect-hint').textContent=effect.hint ?? '';
-  $('gun-mod-file').textContent=mod.file?.name ?? 'No attachment mesh imported';
+  setLocalizedText($('gun-mod-effect-hint'),effect.hint ? message(`attachment.effect.${mod.effect}.hint`) : '');
+  setLocalizedText($('gun-mod-file'),mod.file?.name ?? message("ui.no-attachment-mesh-imported"));
   $('gun-mod-clear').hidden=!mod.file;
   renderGunScope();
   renderWeaponSounds();
@@ -102,17 +101,17 @@ function renderGunScope() {
   $('gun-mod-scope-options').hidden=!scope.enabled;
   $('gun-mod-night-vision').checked=scope.nightVision;
   const picker=$('gun-mod-scope-overlay');
-  const options=[new Option('Use weapon template overlay','')];
+  const options=[localizedOption(message("ui.use-weapon-template-overlay"),'')];
   for (const path of paths) options.push(new Option(path.slice('meshes/'.length),path));
   if (scope.choice && scope.choice!=='custom' && !paths.includes(scope.choice)) {
-    options.push(new Option(`${scope.choice.slice('meshes/'.length)} (saved selection)`,scope.choice));
+    options.push(localizedOption(message("ui.value1-saved-selection",{value1:scope.choice.slice('meshes/'.length)}),scope.choice));
   }
-  if (scope.overlay) options.push(new Option(`Custom · ${scope.overlay.name}`,'custom'));
+  if (scope.overlay) options.push(localizedOption(message("ui.custom-name",{name:scope.overlay.name}),'custom'));
   picker.replaceChildren(...options);
   picker.value=scope.choice;
-  $('gun-mod-scope-source').textContent=paths.length
-    ? `${paths.length} vanilla overlays available from the extraction folder or game Data.`
-    : 'Use Unpack scope overlays in Setup to fill the list.';
+  setLocalizedText($('gun-mod-scope-source'),paths.length
+    ? message("ui.length-vanilla-overlays-available-from-the-extraction",{length:paths.length})
+    : message("ui.use-unpack-scope-overlays-in-setup-to"));
   $('gun-mod-overlay-name').hidden=true;
   $('gun-mod-clear-overlay').hidden=!scope.overlay;
 }
@@ -127,7 +126,7 @@ function gunModPreview() {
   $('gun-mod-assignment').hidden=!assignment;
   $('gun-mod-groups').replaceChildren(...meshes.map((mesh,i)=>{
     const li=document.createElement('li'),button=document.createElement('button');
-    button.type='button'; button.textContent=mesh.name;
+    button.type='button'; setLocalizedText(button,mesh.name);
     button.setAttribute('aria-pressed',String(i===selected));
     button.onclick=()=>{gunModUi.group=i;gunModPreview();};
     li.append(button); return li;
@@ -136,7 +135,7 @@ function gunModPreview() {
     const parent=gunModNode(mod,side,selected,scene);
     const options=scene.nodes.map((node,i)=>new Option(
       `${'\u00a0\u00a0'.repeat(Math.min(8,node.depth))}${node.name || 'Unnamed node'} · #${node.source}`,String(i)));
-    if (parent<0) options.push(new Option('Choose a matching node for this view','-1'));
+    if (parent<0) options.push(localizedOption(message("ui.choose-a-matching-node-for-this-view"),'-1'));
     $('gun-mod-parent').replaceChildren(...options);
     $('gun-mod-parent').value=String(parent);
     $('gun-mod-material').replaceChildren(...rigMaterialOptions(mod.groups[selected]));
@@ -160,7 +159,7 @@ function gunModAlignPreview() {
 
 const hiddenWeaponGroups=(scene,groups)=>new Set(groups.filter(({source,name})=>scene.shapes.get(source)?.name===name).map(({source})=>source));
 const visibleWeaponScene=(scene,hidden)=>({...scene,wireframes:scene.wireframes.filter(({source})=>!hidden.has(source))});
-const weaponGroupLabel=(name,source)=>`${name || 'Unnamed group'} · #${source}`;
+const weaponGroupLabel=(name,source)=>message('attachment.hidden-group',{name:name || message('attachment.unnamed-group'),source});
 
 function renderGunModHiddenGroups(keepView=false) {
   const {scene,side,viewport}=gunModUi;
@@ -168,21 +167,22 @@ function renderGunModHiddenGroups(keepView=false) {
   const hidden=scene ? hiddenWeaponGroups(scene,saved) : new Set();
   const picker=$('gun-mod-hide-group');
   const visible=document.createElement('optgroup'), restore=document.createElement('optgroup');
-  visible.label='Hide';
-  restore.label='Show again';
+  setLocalizedContent(visible,"label",message("ui.hide"));
+  setLocalizedContent(restore,"label",message("ui.show-again"));
   for (const [source,{name}] of scene?.shapes ?? []) {
-    if (!hidden.has(source)) visible.append(new Option(weaponGroupLabel(name,source),`hide:${source}`));
+    if (!hidden.has(source)) visible.append(localizedOption(weaponGroupLabel(name,source),`hide:${source}`));
   }
   for (const [i,{name,source}] of saved.entries()) {
-    const missing=hidden.has(source) ? '' : ' (unavailable)';
-    restore.append(new Option(weaponGroupLabel(name,source)+missing,`show:${i}`));
+    const group=weaponGroupLabel(name,source);
+    const label=hidden.has(source) ? group : message('attachment.unavailable',{group});
+    restore.append(localizedOption(label,`show:${i}`));
   }
-  picker.replaceChildren(new Option('Choose a group',''),visible,restore);
+  picker.replaceChildren(localizedOption(message("ui.choose-a-group"),''),visible,restore);
   picker.disabled=gunModUi.loading || (!visible.children.length && !restore.children.length);
-  $('gun-mod-hidden-summary').textContent=saved.length
-    ? `${hidden.size} hidden in this view.${saved.length>hidden.size ? ' Restore unavailable selections and choose their replacements.' : ''}`
-    : scene?.shapes.size ? 'Groups you hide here are removed when this upgrade is installed in this view.'
-    : 'This view has no selectable weapon geometry.';
+  setLocalizedText($('gun-mod-hidden-summary'),saved.length
+    ? message("ui.size-hidden-in-this-view-value2",{size:hidden.size,value2:(saved.length>hidden.size ? message("ui.restore-unavailable-selections-and-choose-their-replacements") : '')})
+    : scene?.shapes.size ? message("ui.groups-you-hide-here-are-removed-when")
+    : message("ui.this-view-has-no-selectable-weapon-geometry"));
   viewport?.reference(scene && visibleWeaponScene(scene,hidden),keepView);
 }
 
@@ -203,17 +203,17 @@ async function showGunModBase() {
   $('gun-mod-view').disabled=$('gun-mod-model').disabled=true;
   $('gun-mod-copy-transform').disabled=true;
   $('gun-mod-hide-group').disabled=true;
-  gunModStatus('Loading the weapon mesh…');
+  gunModStatus(message("ui.loading-the-weapon-mesh"));
   try {
     const mod=gunModCurrent();
     gunModUi.meshes=mod.file ? await gunModModel(mod.file) : [];
     gunModUi.viewport?.model(gunModUi.meshes);
     const {scene,file}=await gunModBase(gunModUi.side);
     gunModUi.scene=scene;
-    $('gun-mod-base-name').textContent=file.name;
+    setLocalizedText($('gun-mod-base-name'),file.name);
     gunModStatus('');
   } catch (error) {
-    $('gun-mod-base-name').textContent='Weapon mesh unavailable';
+    setLocalizedText($('gun-mod-base-name'),message("ui.weapon-mesh-unavailable"));
     gunModStatus(error.message,true);
   } finally {
     gunModUi.loading=false;
@@ -226,7 +226,7 @@ async function showGunModBase() {
   }
 }
 
-$('gun-mod-effect').replaceChildren(...[...gunModEffects].map(([code,effect])=>new Option(effect.name,String(code))));
+$('gun-mod-effect').replaceChildren(...[...gunModEffects.keys()].map(code=>localizedOption(message(`attachment.effect.${code}.name`),String(code))));
 $('gun-mod-slot').onchange=()=>{gunModUi.slot=Number(value('gun-mod-slot'));renderGunMods();};
 $('gun-mod-enabled').onchange=()=>{
   gunModCurrent().enabled=$('gun-mod-enabled').checked;
@@ -262,7 +262,7 @@ $('gun-mod-overlay').onchange=async event=>{
     gunModUi.scope.choice='custom';
     renderGunScope();
   } catch (error) {
-    $('gun-mod-overlay-name').textContent=error.message;
+    setLocalizedText($('gun-mod-overlay-name'),error.message);
     $('gun-mod-overlay-name').hidden=false;
   }
 };
@@ -270,7 +270,7 @@ $('gun-mod-clear').onclick=()=>{
   Object.assign(gunModCurrent(),{enabled:false,file:null,groups:[],poses:{}});
   renderGunMods();
 };
-const gunModAxisLabels=['Scale','X offset','Y offset','Z offset','X rotation °','Y rotation °','Z rotation °'];
+const gunModAxisLabels=['scale','x-offset','y-offset','z-offset','x-rotation','y-rotation','z-rotation'];
 $('gun-mod-copy-transform').onclick=()=>{
   const snapshot=ui.rigSnapshots[gunModWeaponSide(gunModUi.side,ui)];
   if (!snapshot) return;
@@ -280,11 +280,11 @@ $('gun-mod-copy-transform').onclick=()=>{
     $(`gun-mod-${key}`).value=alignment[i];
   }
   gunModAlignPreview();
-  gunModStatus('Copied the weapon scale, position, and rotation for this view.');
+  gunModStatus(message("ui.copied-the-weapon-scale-position-and-rotation"));
 };
 for (const [i,key] of rigAxes.entries()) {
   const label=document.createElement('label'),input=document.createElement('input');
-  label.textContent=gunModAxisLabels[i];
+  setLocalizedText(label,message(`ui.${gunModAxisLabels[i]}`));
   input.id=`gun-mod-${key}`; input.type='number'; input.step='any';
   input.oninput=()=>{
     gunModSetPose().alignment[i]=input.value;
@@ -342,7 +342,7 @@ $('gun-mod-model').onchange=async event=>{
     gunModUi.viewport?.model(meshes);
     for (const [i,key] of rigAxes.entries()) $(`gun-mod-${key}`).value=initialGunModAlignment()[i];
     gunModPreview();
-    gunModStatus(`${meshes.length} attachment groups loaded.`);
+    gunModStatus(message("ui.length-attachment-groups-loaded",{length:meshes.length}));
   } catch (error) {
     gunModStatus(error.message,true);
   } finally {

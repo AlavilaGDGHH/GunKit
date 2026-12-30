@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"hash"
@@ -137,6 +138,39 @@ func writeAtomic(name string, data []byte) error {
 		return err
 	}
 	return os.Rename(w.file.Name(), name)
+}
+
+const maxLanguageSettings = mib
+
+func (s *storage) loadLanguages() (string, error) {
+	if s.libraryPath == "" {
+		return "", nil
+	}
+	path := filepath.Join(filepath.Dir(s.libraryPath), "languages.json")
+	file, _, err := regularFile(path, maxLanguageSettings)
+	if os.IsNotExist(err) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+	data, err := io.ReadAll(io.LimitReader(file, maxLanguageSettings+1))
+	if len(data) > maxLanguageSettings {
+		return "", errors.New("invalid GunKit language settings")
+	}
+	return string(data), err
+}
+
+func (s *storage) saveLanguages(data string) error {
+	if s.libraryPath == "" || len(data) > maxLanguageSettings || !json.Valid([]byte(data)) {
+		return errors.New("invalid GunKit language settings")
+	}
+	folder := filepath.Dir(s.libraryPath)
+	if err := os.MkdirAll(folder, 0700); err != nil {
+		return err
+	}
+	return writeAtomic(filepath.Join(folder, "languages.json"), []byte(data))
 }
 
 func localPath(path string) bool {

@@ -6,7 +6,7 @@ const canChooseExtractionFolder = Boolean(window.gunKitDesktop?.pickExtractionFo
 
 function templateUnpackStatus(message, failed=false) {
   const status=$('template-unpack-status');
-  status.textContent=message;
+  setLocalizedText(status,message);
   status.dataset.error=String(failed);
 }
 
@@ -27,7 +27,7 @@ function updateTemplateUnpackControls() {
   $('template-clear-folder').hidden=!directory;
   $('template-clear-folder').disabled=busy;
   $('template-folder-name').hidden=!directory;
-  $('template-folder-name').textContent=directory ? `Extraction folder: ${directory.name}` : '';
+  setLocalizedText($('template-folder-name'),directory ? message("ui.extraction-folder-name",{name:directory.name}) : '');
 }
 
 async function refreshScopeOverlays() {
@@ -55,7 +55,7 @@ async function chooseTemplateExtractionFolder() {
 function scopeUnpackStatus(message,failed=false) {
   const output=$('scope-unpack-status');
   output.hidden=false;
-  output.textContent=message;
+  setLocalizedText(output,message);
   output.dataset.error=String(failed);
 }
 
@@ -73,14 +73,14 @@ async function refreshTemplateUnpack() {
   try {
     const selection=templateUnpackSelection();
     if (!selection) {
-      templateUnpackStatus(ui.gameData ? 'Select a weapon to check its NIF.' : 'Choose the game Data folder to check or unpack a template NIF.');
+      templateUnpackStatus(ui.gameData ? message('template.select') : message('template.choose-data'));
       return;
     }
     const {gameData,path,directory}=selection;
-    templateUnpackStatus('Checking for a loose NIF…');
+    templateUnpackStatus(message('template.checking'));
     const existing=await unpackedTemplateLocation(gameData,path,directory);
     if (revision!==templateUnpack.revision) return;
-    templateUnpackStatus(existing ? `Already unpacked: ${existing}` : `No loose copy found for ${path}.`);
+    templateUnpackStatus(existing ? message('template.already-unpacked',{path:existing}) : message('template.no-loose-copy',{path}));
   } catch (error) {
     if (revision===templateUnpack.revision) templateUnpackStatus(error.message,true);
   } finally {
@@ -101,7 +101,7 @@ $('template-extraction-folder').onclick=async()=>{
     const picked=await chooseTemplateExtractionFolder();
     if (picked) templateUnpack.directory=picked;
   } catch (error) {
-    if (error.name!=='AbortError') failure='Could not open that folder. Choose another folder or unpack to a browser download.';
+    if (error.name!=='AbortError') failure=message('template.folder-failed');
   } finally {
     templateUnpack.busy=false;
     await refreshTemplateUnpack();
@@ -115,30 +115,30 @@ $('template-unpack').onclick=async()=>{
   updateTemplateUnpackControls();
   try {
     const {gameData,path,directory}=templateUnpackSelection();
-    templateUnpackStatus('Checking for a loose NIF…');
+    templateUnpackStatus(message('template.checking'));
     const existing=await unpackedTemplateLocation(gameData,path,directory);
     if (revision!==templateUnpack.revision) return;
     if (existing) {
-      templateUnpackStatus(`Already unpacked: ${existing}`);
+      templateUnpackStatus(message('template.already-unpacked',{path:existing}));
       return;
     }
-    templateUnpackStatus('Unpacking the template NIF…');
+    templateUnpackStatus(message('template.extracting'));
     const {file}=await loadTemplateNif(gameData,path);
     if (revision!==templateUnpack.revision) return;
     if (directory) {
       try {
         const created=await saveExtractedTemplate(directory,path,file);
         if (revision===templateUnpack.revision) {
-          templateUnpackStatus(`${created ? 'Unpacked to' : 'Already unpacked:'} ${directory.name}/${path}`);
+          templateUnpackStatus(message(created ? 'template.extracted-to' : 'template.already-unpacked',{path:`${directory.name}/${path}`}));
         }
       } catch {
         if (revision!==templateUnpack.revision) return;
         presentDownload('template-nif-file',file,file.name,templateUnpackStatus,false);
-        templateUnpackStatus('Could not write to the extraction folder. Use Download template NIF to save a copy.',true);
+        templateUnpackStatus(message('template.write-failed'),true);
       }
     } else {
       presentDownload('template-nif-file',file,file.name,templateUnpackStatus,false);
-      templateUnpackStatus('NIF unpacked. Use Download template NIF to save it.');
+      templateUnpackStatus(message('template.ready'));
     }
   } catch (error) {
     if (revision===templateUnpack.revision) templateUnpackStatus(error.message,true);
@@ -162,7 +162,7 @@ $('scope-unpack').onclick=async()=>{
     templateUnpack.directory=folder;
     let created=0, existing=0, failed=0;
     for (const path of master.scopeOverlays) {
-      scopeUnpackStatus(`Checking ${path.split('/').at(-1)}…`);
+      scopeUnpackStatus(message('template.checking-overlay',{name:path.split('/').at(-1)}));
       try {
         if (await unpackedTemplateLocation(gameData,path,folder)) {
           existing++;
@@ -176,8 +176,8 @@ $('scope-unpack').onclick=async()=>{
         failed++;
       }
     }
-    const unavailable=failed ? `, ${failed} unavailable` : '';
-    scopeUnpackStatus(`Scope overlays: ${created} unpacked, ${existing} already available${unavailable}.`,!created && !existing);
+    const unavailable=failed ? message('template.unavailable-overlays',{count:failed}) : '';
+    scopeUnpackStatus(message('template.overlays-summary',{created,existing,unavailable}),!created && !existing);
   } catch (error) {
     if (error.name!=='AbortError') scopeUnpackStatus(error.message,true);
   } finally {

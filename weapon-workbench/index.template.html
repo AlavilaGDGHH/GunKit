@@ -13,24 +13,27 @@
   <div class="frame topbar">
     <div class="app-brand">
       <img src="data:image/png;base64,{{ GUNKIT WORDMARK }}" alt="GunKit" width="512" height="116">
-      <small class="muted">RV.1.1</small>
+      <small class="muted">RV.1.2</small>
     </div>
-    <button type="button" class="quiet" id="credits-open" aria-haspopup="dialog">Credits</button>
+    <div class="topbar-actions">
+      <button type="button" class="quiet" id="language-open" aria-haspopup="dialog" data-l10n="ui.language">Language</button>
+      <button type="button" class="quiet" id="credits-open" aria-haspopup="dialog" data-l10n="ui.credits">Credits</button>
+    </div>
   </div>
 </header>
 <main class="frame">
   <div class="hero project-bar">
-    <div class="project-heading"><h1 id="current-project-name">Trailhead Sidearm</h1><span id="project-dirty" role="status" hidden>Unsaved changes</span></div>
+    <div class="project-heading"><h1 id="current-project-name">Trailhead Sidearm</h1><span id="project-dirty" role="status" hidden data-l10n="ui.unsaved-changes">Unsaved changes</span></div>
     <div class="project-actions">
-      <label id="saved-projects-label" hidden>Saved Projects<select id="saved-projects" aria-label="Saved Projects"><option value="">Choose a project</option></select></label>
+      <label id="saved-projects-label" hidden><span data-l10n="ui.saved-projects">Saved Projects</span><select id="saved-projects" aria-label="Saved Projects" data-l10n-aria-label="ui.saved-projects"><option value="" data-l10n="ui.choose-a-project">Choose a project</option></select></label>
       <div class="project-buttons">
-        <button type="button" id="new-project" class="quiet">New project</button>
-        <button type="button" id="open-project" class="quiet">Open project</button>
-        <div class="project-save" role="group" aria-label="Project save">
-          <button type="button" id="save-project" class="quiet">Save project</button>
-          <button type="button" id="save-project-options" class="quiet" aria-label="Save options" aria-expanded="false" aria-controls="save-project-dropdown" hidden></button>
+        <button type="button" id="new-project" class="quiet" data-l10n="ui.new-project">New project</button>
+        <button type="button" id="open-project" class="quiet" data-l10n="ui.open-project">Open project</button>
+        <div class="project-save" role="group" aria-label="Project save" data-l10n-aria-label="ui.project-save">
+          <button type="button" id="save-project" class="quiet" data-l10n="ui.save-project">Save project</button>
+          <button type="button" id="save-project-options" class="quiet" aria-label="Save options" aria-expanded="false" aria-controls="save-project-dropdown" hidden data-l10n-aria-label="ui.save-options"></button>
           <div id="save-project-dropdown" class="project-save-dropdown" hidden>
-            <button type="button" id="save-project-as" class="quiet">Save project as…</button>
+            <button type="button" id="save-project-as" class="quiet" data-l10n="ui.save-project-as">Save project as…</button>
           </div>
         </div>
         <input type="file" id="project-file" accept=".json" hidden>
@@ -39,413 +42,428 @@
   </div>
   <div class="layout">
     <div class="editor">
-      <nav class="tabs" aria-label="Editor sections" role="tablist">
-        <button type="button" id="tab-setup" role="tab" aria-controls="setup" aria-selected="true">Setup</button>
-        <button type="button" id="tab-stats" role="tab" aria-controls="stats" aria-selected="false" tabindex="-1">Stats</button>
-        <button type="button" id="tab-meshes" role="tab" aria-controls="meshes" aria-selected="false" tabindex="-1">Meshes</button>
-        <button type="button" id="tab-gun-mods" role="tab" aria-controls="gun-mods" aria-selected="false" tabindex="-1">Gun Mods</button>
-        <button type="button" id="tab-textures" role="tab" aria-controls="textures" aria-selected="false" tabindex="-1">Textures</button>
-        <button type="button" id="tab-animations" role="tab" aria-controls="animations" aria-selected="false" tabindex="-1">Animations</button>
-        <button type="button" id="tab-weapon-sounds" role="tab" aria-controls="weapon-sounds" aria-selected="false" tabindex="-1">Weapon Sounds</button>
-        <button type="button" id="tab-spawn-commands" role="tab" aria-controls="spawn-commands" aria-selected="false" tabindex="-1">Spawn Commands</button>
-        <button type="button" id="tab-world-spawning" role="tab" aria-controls="world-spawning" aria-selected="false" tabindex="-1">World Spawning</button>
+      <nav class="tabs" aria-label="Editor sections" role="tablist" data-l10n-aria-label="ui.editor-sections">
+        <button type="button" id="tab-setup" role="tab" aria-controls="setup" aria-selected="true" data-l10n="ui.setup">Setup</button>
+        <button type="button" id="tab-stats" role="tab" aria-controls="stats" aria-selected="false" tabindex="-1" data-l10n="ui.stats">Stats</button>
+        <button type="button" id="tab-meshes" role="tab" aria-controls="meshes" aria-selected="false" tabindex="-1" data-l10n="ui.meshes">Meshes</button>
+        <button type="button" id="tab-gun-mods" role="tab" aria-controls="gun-mods" aria-selected="false" tabindex="-1" data-l10n="ui.gun-mods">Gun Mods</button>
+        <button type="button" id="tab-textures" role="tab" aria-controls="textures" aria-selected="false" tabindex="-1" data-l10n="ui.textures">Textures</button>
+        <button type="button" id="tab-animations" role="tab" aria-controls="animations" aria-selected="false" tabindex="-1" data-l10n="ui.animations">Animations</button>
+        <button type="button" id="tab-weapon-sounds" role="tab" aria-controls="weapon-sounds" aria-selected="false" tabindex="-1" data-l10n="ui.weapon-sounds">Weapon Sounds</button>
+        <button type="button" id="tab-spawn-commands" role="tab" aria-controls="spawn-commands" aria-selected="false" tabindex="-1" data-l10n="ui.spawn-commands">Spawn Commands</button>
+        <button type="button" id="tab-world-spawning" role="tab" aria-controls="world-spawning" aria-selected="false" tabindex="-1" data-l10n="ui.world-spawning">World Spawning</button>
       </nav>
       <section class="panel" id="setup" role="tabpanel" aria-labelledby="tab-setup">
-        <h2>Mod setup</h2>
+        <h2 data-l10n="ui.mod-setup">Mod setup</h2>
         <div class="grid">
-          <label>Weapon name<input id="name" value="Trailhead Sidearm" maxlength="128"></label>
-          <label>Author<input id="author" value="Mod author" maxlength="128"></label>
-          <label>Mod ID<input id="mod-id" value="trailhead-sidearm" maxlength="40" spellcheck="false"></label>
-          <label>Weapon Editor ID<input id="editor-id" value="WWTrailheadSidearm" maxlength="64" spellcheck="false"></label>
-          <label id="mod-version-label">Mod version<input id="mod-version" value="1.0.0" maxlength="48" spellcheck="false"></label>
+          <label><span data-l10n="ui.weapon-name">Weapon name</span><input id="name" value="Trailhead Sidearm" maxlength="128"></label>
+          <label><span data-l10n="ui.author">Author</span><input id="author" value="Mod author" maxlength="128"></label>
+          <label><span data-l10n="ui.mod-id">Mod ID</span><input id="mod-id" value="trailhead-sidearm" maxlength="40" spellcheck="false"></label>
+          <label><span data-l10n="ui.weapon-editor-id">Weapon Editor ID</span><input id="editor-id" value="WWTrailheadSidearm" maxlength="64" spellcheck="false"></label>
+          <label id="mod-version-label"><span data-l10n="ui.mod-version">Mod version</span><input id="mod-version" value="1.0.0" maxlength="48" spellcheck="false"></label>
         </div>
-        <fieldset class="mode"><legend>Export mode</legend>
-          <label class="option"><input type="radio" name="mode" value="esp" checked><span><strong>Full weapon mod</strong><small>ESP and assets with a Code Mod for console commands and world spawning.</small></span></label>
-          <label class="option"><input type="radio" name="mode" value="code"><span><strong>Code-only prototype</strong><small>Luau runtime registration and stats. Held models and animation overrides require a full mod.</small></span></label>
+        <fieldset class="mode"><legend data-l10n="ui.export-mode">Export mode</legend>
+          <label class="option"><input type="radio" name="mode" value="esp" checked><span><strong data-l10n="ui.full-weapon-mod">Full weapon mod</strong><small data-l10n="ui.esp-and-assets-with-a-code-mod">ESP and assets with a Code Mod for console commands and world spawning.</small></span></label>
+          <label class="option"><input type="radio" name="mode" value="code"><span><strong data-l10n="ui.code-only-prototype">Code-only prototype</strong><small data-l10n="ui.luau-runtime-registration-and-stats-held-models">Luau runtime registration and stats. Held models and animation overrides require a full mod.</small></span></label>
         </fieldset>
         <div id="master-block" class="master">
-          <h3>Base game master</h3>
-          <p id="master-help" class="muted">Choose your New Vegas <code>Data</code> folder to load the master and use template meshes. You can also choose just the master. Files are read locally in your browser.</p>
+          <h3 data-l10n="ui.base-game-master">Base game master</h3>
+          <p id="master-help" class="muted" data-l10n-rich="ui.choose-your-new-vegas-code1-folder-to">Choose your New Vegas <code>Data</code> folder to load the master and use template meshes. You can also choose just the master. Files are read locally in your browser.</p>
           <div class="actions">
-            <label class="file-button">Choose game Data folder<input type="file" id="game-data-folder" webkitdirectory multiple aria-label="Choose game Data folder" aria-describedby="master-help"></label>
-            <label class="file-button">Choose FalloutNV.esm<input type="file" id="master-file" accept=".esm" aria-describedby="master-help"></label>
+            <label class="file-button"><span data-l10n="ui.choose-game-data-folder">Choose game Data folder</span><input type="file" id="game-data-folder" webkitdirectory multiple aria-label="Choose game Data folder" aria-describedby="master-help" data-l10n-aria-label="ui.choose-game-data-folder"></label>
+            <label class="file-button"><span data-l10n="ui.choose-falloutnv-esm">Choose FalloutNV.esm</span><input type="file" id="master-file" accept=".esm" aria-describedby="master-help"></label>
           </div>
-          <p class="file-status" id="master-status" role="status">No master loaded</p>
-          <label>Template weapon<select id="template-select" aria-label="Template weapon" disabled><option value="">Load the master to choose a weapon</option></select></label>
+          <p class="file-status" id="master-status" role="status" data-l10n="ui.no-master-loaded">No master loaded</p>
+          <label><span data-l10n="ui.template-weapon">Template weapon</span><select id="template-select" aria-label="Template weapon" disabled data-l10n-aria-label="ui.template-weapon"><option value="" data-l10n="ui.load-the-master-to-choose-a-weapon">Load the master to choose a weapon</option></select></label>
           <div class="template-unpack">
             <div class="grid">
-              <label>NIF view<select id="template-nif-view"><option value="third">World / third person</option><option value="first">First person</option></select></label>
-              <div class="actions template-unpack-actions"><button type="button" id="template-unpack" class="quiet" disabled>Unpack NIF</button></div>
+              <label><span data-l10n="ui.nif-view">NIF view</span><select id="template-nif-view"><option value="third" data-l10n="ui.world-third-person">World / third person</option><option value="first" data-l10n="ui.first-person">First person</option></select></label>
+              <div class="actions template-unpack-actions"><button type="button" id="template-unpack" class="quiet" disabled data-l10n="ui.unpack-nif">Unpack NIF</button></div>
             </div>
             <div class="actions">
-              <button type="button" id="template-extraction-folder" class="quiet" hidden>Choose extraction folder</button>
-              <button type="button" id="template-clear-folder" class="quiet" hidden>Clear folder</button>
-              <button type="button" id="scope-unpack" class="quiet" disabled>Unpack scope overlays</button>
+              <button type="button" id="template-extraction-folder" class="quiet" hidden data-l10n="ui.choose-extraction-folder">Choose extraction folder</button>
+              <button type="button" id="template-clear-folder" class="quiet" hidden data-l10n="ui.clear-folder">Clear folder</button>
+              <button type="button" id="scope-unpack" class="quiet" disabled data-l10n="ui.unpack-scope-overlays">Unpack scope overlays</button>
             </div>
             <p id="template-folder-name" class="file-status" hidden></p>
             <p id="template-unpack-status" class="file-status" role="status"></p>
             <p id="scope-unpack-status" class="file-status" role="status" hidden></p>
-            <div class="export-file" id="template-nif-file" hidden><code></code><div><a class="quiet" href="#" download>Download template NIF</a><button type="button" class="quiet" hidden>Save template NIF as…</button></div></div>
+            <div class="export-file" id="template-nif-file" hidden><code></code><div><a class="quiet" href="#" download data-l10n="ui.download-template-nif">Download template NIF</a><button type="button" class="quiet" hidden data-l10n="ui.save-template-nif-as">Save template NIF as…</button></div></div>
           </div>
         </div>
-        <div id="code-template" hidden><label>Template FormID (FalloutNV.esm)<input id="template-id" value="0000434F" maxlength="10" spellcheck="false"></label></div>
+        <div id="code-template" hidden><label><span data-l10n="ui.template-formid-falloutnv-esm">Template FormID (FalloutNV.esm)</span><input id="template-id" value="0000434F" maxlength="10" spellcheck="false"></label></div>
       </section>
       <section class="panel" id="stats" role="tabpanel" aria-labelledby="tab-stats" hidden>
-        <h2>Weapon stats</h2><p class="muted">Dimmed values come from the template. Edit a value to override it.</p>
+        <h2 data-l10n="ui.weapon-stats">Weapon stats</h2><p class="muted" data-l10n="ui.dimmed-values-come-from-the-template-edit">Dimmed values come from the template. Edit a value to override it.</p>
         <div id="stat-fields" class="grid"></div>
-        <div class="add-stat"><label for="stat-picker" class="sr-only">Field to add</label><select id="stat-picker"></select><button type="button" id="add-stat" class="quiet">Add field</button></div>
+        <div class="add-stat"><label for="stat-picker" class="sr-only" data-l10n="ui.field-to-add">Field to add</label><select id="stat-picker"></select><button type="button" id="add-stat" class="quiet" data-l10n="ui.add-field">Add field</button></div>
         <div class="grid subform">
-          <label id="ammo-picker-label">Vanilla ammo<select id="ammo"></select></label>
-          <label id="ammo-manual-label" hidden>Ammo FormID (optional)<input id="ammo-manual" placeholder="Inherit" maxlength="10" spellcheck="false"></label>
-          <label id="automatic-label">Fire mode<select id="automatic"><option value="">Inherit</option><option value="yes">Automatic</option><option value="no">Non-automatic</option></select></label>
+          <label id="ammo-picker-label"><span data-l10n="ui.vanilla-ammo">Vanilla ammo</span><select id="ammo"></select></label>
+          <label id="ammo-manual-label" hidden><span data-l10n="ui.ammo-formid-optional">Ammo FormID (optional)</span><input id="ammo-manual" placeholder="Inherit" maxlength="10" spellcheck="false" data-l10n-placeholder="ui.inherit"></label>
+          <label id="automatic-label"><span data-l10n="ui.fire-mode">Fire mode</span><select id="automatic"><option value="" data-l10n="ui.inherit">Inherit</option><option value="yes" data-l10n="ui.automatic">Automatic</option><option value="no" data-l10n="ui.non-automatic">Non-automatic</option></select></label>
         </div>
         <details class="texture-extras" id="weapon-flags">
-          <summary>Weapon flags</summary>
+          <summary data-l10n="ui.weapon-flags">Weapon flags</summary>
           <div class="grid" id="weapon-flag-controls">
             <div id="ignore-resistance-label">
-              <label>Ignore normal weapon resistance<select id="ignore-resistance" aria-describedby="ignore-resistance-help"><option value="">Inherit</option><option value="yes">On</option><option value="no">Off</option></select></label>
-              <small id="ignore-resistance-help">Bypass Damage Threshold (DT) and Damage Resistance (DR).</small>
+              <label><span data-l10n="ui.ignore-normal-weapon-resistance">Ignore normal weapon resistance</span><select id="ignore-resistance" aria-describedby="ignore-resistance-help"><option value="" data-l10n="ui.inherit">Inherit</option><option value="yes" data-l10n="ui.on">On</option><option value="no" data-l10n="ui.off">Off</option></select></label>
+              <small id="ignore-resistance-help" data-l10n="ui.bypass-damage-threshold-dt-and-damage-resistance">Bypass Damage Threshold (DT) and Damage Resistance (DR).</small>
             </div>
           </div>
         </details>
         <section class="subform" aria-labelledby="weapon-dps-title">
-          <div class="dps-heading"><h3 id="weapon-dps-title">Weapon DPS</h3><output id="weapon-dps" aria-label="Weapon DPS">—</output></div>
+          <div class="dps-heading"><h3 id="weapon-dps-title" data-l10n="ui.weapon-dps">Weapon DPS</h3><output id="weapon-dps" aria-label="Weapon DPS" data-l10n-aria-label="ui.weapon-dps">—</output></div>
           <p class="hint" id="weapon-dps-note"></p>
           <div class="dps-inputs">
-            <label>Weapon skill<input type="number" id="dps-skill" min="0" max="100" step="any" placeholder="50"></label>
-            <label>Condition (%)<input type="number" id="dps-condition" min="0" max="100" step="any" placeholder="100"></label>
-            <label>Base critical chance (%)<input type="number" id="dps-crit" min="0" step="any" placeholder="5"></label>
-            <label id="dps-view-label" hidden>Attack view<select id="dps-view"><option value="fp">First person</option><option value="tp">Third person</option></select></label>
+            <label><span data-l10n="ui.weapon-skill">Weapon skill</span><input type="number" id="dps-skill" min="0" max="100" step="any" placeholder="50"></label>
+            <label><span data-l10n="ui.condition">Condition (%)</span><input type="number" id="dps-condition" min="0" max="100" step="any" placeholder="100"></label>
+            <label><span data-l10n="ui.base-critical-chance">Base critical chance (%)</span><input type="number" id="dps-crit" min="0" step="any" placeholder="5"></label>
+            <label id="dps-view-label" hidden><span data-l10n="ui.attack-view">Attack view</span><select id="dps-view"><option value="fp" data-l10n="ui.first-person">First person</option><option value="tp" data-l10n="ui.third-person">Third person</option></select></label>
           </div>
         </section>
         <section class="subform" id="custom-ammo" aria-labelledby="custom-ammo-title">
-          <div class="panel-heading"><h3 id="custom-ammo-title">Custom ammo</h3><button type="button" id="ammo-add" class="quiet" disabled>Add custom ammo</button></div>
+          <div class="panel-heading"><h3 id="custom-ammo-title" data-l10n="ui.custom-ammo">Custom ammo</h3><button type="button" id="ammo-add" class="quiet" disabled data-l10n="ui.add-custom-ammo">Add custom ammo</button></div>
           <div id="ammo-edit" hidden>
-            <p class="hint">The weapon uses the first custom round by default when it is available. Add variants to switch between rounds in-game.</p>
-            <label class="check-row"><input type="checkbox" id="ammo-keep-vanilla"> Keep the selected vanilla ammo compatible</label>
+            <p class="hint" data-l10n="ui.the-weapon-uses-the-first-custom-round">The weapon uses the first custom round by default when it is available. Add variants to switch between rounds in-game.</p>
+            <label class="check-row"><input type="checkbox" id="ammo-keep-vanilla"> <span data-l10n="ui.keep-the-selected-vanilla-ammo-compatible">Keep the selected vanilla ammo compatible</span></label>
             <div class="grid">
-              <label>Custom round<select id="ammo-current"></select></label>
-              <label>Round name<input id="ammo-name" maxlength="80"></label>
-              <label>Ammo template<select id="ammo-source"></select></label>
-              <label>Ammo effects<select id="ammo-effects"></select></label>
-              <label>Caps value<input type="number" id="ammo-value" min="0" max="2147483647" step="1"></label>
-              <label>Weight<input type="number" id="ammo-weight" min="0" max="10000" step="any"></label>
-              <label>Short name<input id="ammo-short" maxlength="40" placeholder="Inherit"></label>
-              <label>Abbreviation<input id="ammo-abbreviation" maxlength="12" placeholder="Inherit"></label>
+              <label><span data-l10n="ui.custom-round">Custom round</span><select id="ammo-current"></select></label>
+              <label><span data-l10n="ui.round-name">Round name</span><input id="ammo-name" maxlength="80"></label>
+              <label><span data-l10n="ui.ammo-template">Ammo template</span><select id="ammo-source"></select></label>
+              <label><span data-l10n="ui.ammo-effects">Ammo effects</span><select id="ammo-effects"></select></label>
+              <label><span data-l10n="ui.caps-value">Caps value</span><input type="number" id="ammo-value" min="0" max="2147483647" step="1"></label>
+              <label><span data-l10n="ui.weight">Weight</span><input type="number" id="ammo-weight" min="0" max="10000" step="any"></label>
+              <label><span data-l10n="ui.short-name">Short name</span><input id="ammo-short" maxlength="40" placeholder="Inherit" data-l10n-placeholder="ui.inherit"></label>
+              <label><span data-l10n="ui.abbreviation">Abbreviation</span><input id="ammo-abbreviation" maxlength="12" placeholder="Inherit" data-l10n-placeholder="ui.inherit"></label>
             </div>
             <fieldset class="ammo-effects subform" id="ammo-custom-effects" hidden>
-              <legend>Custom effects</legend>
-              <p class="hint">Effects apply from top to bottom. Use Add to apply fatigue damage.</p>
+              <legend data-l10n="ui.custom-effects">Custom effects</legend>
+              <p class="hint" data-l10n="ui.effects-apply-from-top-to-bottom-use">Effects apply from top to bottom. Use Add to apply fatigue damage.</p>
               <div id="ammo-effect-rows"></div>
-              <button type="button" class="quiet" id="ammo-effect-add">Add effect</button>
+              <button type="button" class="quiet" id="ammo-effect-add" data-l10n="ui.add-effect">Add effect</button>
             </fieldset>
             <section class="subform" aria-labelledby="ammo-dps-title" id="ammo-dps-panel" hidden>
-              <div class="dps-heading"><h3 id="ammo-dps-title">Ammo DPS</h3><output id="ammo-dps" aria-label="Ammo DPS">—</output></div>
-              <p class="hint">Direct-hit DPS using the settings above, with every projectile hitting an unarmored target.</p>
+              <div class="dps-heading"><h3 id="ammo-dps-title" data-l10n="ui.ammo-dps">Ammo DPS</h3><output id="ammo-dps" aria-label="Ammo DPS" data-l10n-aria-label="ui.ammo-dps">—</output></div>
+              <p class="hint" data-l10n="ui.direct-hit-dps-using-the-settings-above">Direct-hit DPS using the settings above, with every projectile hitting an unarmored target.</p>
             </section>
-            <div class="actions subform"><button type="button" class="quiet" id="ammo-remove">Remove selected round</button></div>
+            <div class="actions subform"><button type="button" class="quiet" id="ammo-remove" data-l10n="ui.remove-selected-round">Remove selected round</button></div>
           </div>
         </section>
       </section>
       <section class="panel" id="meshes" role="tabpanel" aria-labelledby="tab-meshes" hidden>
-        <div class="panel-heading"><h2>Weapon meshes</h2><button type="button" class="quiet" id="rig-open">Model converter &amp; rigging</button></div><p class="muted" data-availability>Use New Vegas NIF files. With one replacement mesh, both views use it. A separate first-person NIF is optional.</p>
-        <fieldset class="assets" id="mesh-inputs"><legend class="sr-only">Mesh files</legend>
-          <div class="asset-row"><div><h3>World and third person</h3><p id="third-name">Inherit template mesh</p></div><label class="file-button" aria-label="Choose world NIF">Choose NIF<input type="file" id="third-file" accept=".nif" aria-label="Choose world NIF"></label><button type="button" class="quiet" id="clear-third" hidden>Remove</button></div>
-          <div class="asset-row"><div><h3>First person</h3><p id="first-name">Inherit template mesh</p></div><label class="file-button">Choose NIF<input type="file" id="first-file" accept=".nif" aria-label="Choose first-person NIF"></label><button type="button" class="quiet" id="clear-first" hidden>Remove</button></div>
+        <div class="panel-heading"><h2 data-l10n="ui.weapon-meshes">Weapon meshes</h2><button type="button" class="quiet" id="rig-open" data-l10n="ui.model-converter-rigging">Model converter &amp; rigging</button></div><p class="muted" data-availability data-l10n="ui.use-new-vegas-nif-files-with-one">Use New Vegas NIF files. With one replacement mesh, both views use it. A separate first-person NIF is optional.</p>
+        <fieldset class="assets" id="mesh-inputs"><legend class="sr-only" data-l10n="ui.mesh-files">Mesh files</legend>
+          <div class="asset-row"><div><h3 data-l10n="ui.world-and-third-person">World and third person</h3><p id="third-name" data-l10n="ui.inherit-template-mesh">Inherit template mesh</p></div><label class="file-button" aria-label="Choose world NIF" data-l10n-aria-label="ui.choose-world-nif"><span data-l10n="ui.choose-nif">Choose NIF</span><input type="file" id="third-file" accept=".nif" aria-label="Choose world NIF" data-l10n-aria-label="ui.choose-world-nif"></label><button type="button" class="quiet" id="clear-third" hidden data-l10n="ui.remove">Remove</button></div>
+          <div class="asset-row"><div><h3 data-l10n="ui.first-person">First person</h3><p id="first-name" data-l10n="ui.inherit-template-mesh">Inherit template mesh</p></div><label class="file-button"><span data-l10n="ui.choose-nif">Choose NIF</span><input type="file" id="first-file" accept=".nif" aria-label="Choose first-person NIF" data-l10n-aria-label="ui.choose-first-person-nif"></label><button type="button" class="quiet" id="clear-first" hidden data-l10n="ui.remove">Remove</button></div>
           <div class="subform">
-            <h3>Dropped weapon collision</h3>
-            <label>Collision shape<select id="collision-mode"><option value="hull">Fitted convex hull</option><option value="box">Bounding box</option><option value="original">Keep original only</option></select></label>
-            <p class="hint">Generated collision is added on export when the world NIF has none. Flat meshes use a padded box.</p>
-            <button type="button" class="quiet" id="collision-generate" disabled>Generate collision</button>
+            <h3 data-l10n="ui.dropped-weapon-collision">Dropped weapon collision</h3>
+            <label><span data-l10n="ui.collision-shape">Collision shape</span><select id="collision-mode"><option value="hull" data-l10n="ui.fitted-convex-hull">Fitted convex hull</option><option value="box" data-l10n="ui.bounding-box">Bounding box</option><option value="original" data-l10n="ui.keep-original-only">Keep original only</option></select></label>
+            <p class="hint" data-l10n="ui.generated-collision-is-added-on-export-when">Generated collision is added on export when the world NIF has none. Flat meshes use a padded box.</p>
+            <button type="button" class="quiet" id="collision-generate" disabled data-l10n="ui.generate-collision">Generate collision</button>
             <p id="collision-status" class="status" role="status" hidden></p>
           </div>
         </fieldset>
       </section>
       <section class="panel" id="gun-mods" role="tabpanel" aria-labelledby="tab-gun-mods" hidden>
-        <h2>Gun Mods</h2>
-        <p class="muted" data-availability>Give the weapon up to three upgrades that players can install from the in-game weapon mod menu.</p>
-        <fieldset class="assets" id="gun-mod-inputs"><legend class="sr-only">Weapon upgrade</legend>
-          <label>Upgrade slot<select id="gun-mod-slot" aria-label="Upgrade slot"></select></label>
-          <label class="check-row subform"><input type="checkbox" id="gun-mod-enabled"> Include this upgrade in the export</label>
+        <h2 data-l10n="ui.gun-mods">Gun Mods</h2>
+        <p class="muted" data-availability data-l10n="ui.give-the-weapon-up-to-three-upgrades">Give the weapon up to three upgrades that players can install from the in-game weapon mod menu.</p>
+        <fieldset class="assets" id="gun-mod-inputs"><legend class="sr-only" data-l10n="ui.weapon-upgrade">Weapon upgrade</legend>
+          <label><span data-l10n="ui.upgrade-slot">Upgrade slot</span><select id="gun-mod-slot" aria-label="Upgrade slot" data-l10n-aria-label="ui.upgrade-slot"></select></label>
+          <label class="check-row subform"><input type="checkbox" id="gun-mod-enabled"> <span data-l10n="ui.include-this-upgrade-in-the-export">Include this upgrade in the export</span></label>
           <div class="grid subform">
-            <label>Upgrade name<input id="gun-mod-name" maxlength="80"></label>
-            <label>Value in caps<input id="gun-mod-value" type="number" min="0" max="2147483647" step="1"></label>
-            <label>Effect<select id="gun-mod-effect"></select></label>
-            <label id="gun-mod-amount-label"><span id="gun-mod-amount-name">Effect amount</span><input id="gun-mod-amount" type="number" min="0" step="any"></label>
-            <label id="gun-mod-second-label" hidden>Minimum spread multiplier<input id="gun-mod-second" type="number" min="0" step="any"></label>
+            <label><span data-l10n="ui.upgrade-name">Upgrade name</span><input id="gun-mod-name" maxlength="80"></label>
+            <label><span data-l10n="ui.value-in-caps">Value in caps</span><input id="gun-mod-value" type="number" min="0" max="2147483647" step="1"></label>
+            <label><span data-l10n="ui.effect">Effect</span><select id="gun-mod-effect"></select></label>
+            <label id="gun-mod-amount-label"><span id="gun-mod-amount-name" data-l10n="ui.effect-amount">Effect amount</span><input id="gun-mod-amount" type="number" min="0" step="any"></label>
+            <label id="gun-mod-second-label" hidden><span data-l10n="ui.minimum-spread-multiplier">Minimum spread multiplier</span><input id="gun-mod-second" type="number" min="0" step="any"></label>
           </div>
           <p class="hint" id="gun-mod-effect-hint" hidden></p>
           <div id="gun-mod-sound" class="subform" hidden>
-            <h3>Suppressed firing sound</h3>
+            <h3 data-l10n="ui.suppressed-firing-sound">Suppressed firing sound</h3>
             <div class="grid">
-              <label>Search base-game sounds<input id="gun-mod-sound-search" type="search"></label>
-              <label>Player firing sound<select id="gun-mod-sound-select"></select></label>
+              <label><span data-l10n="ui.search-base-game-sounds">Search base-game sounds</span><input id="gun-mod-sound-search" type="search"></label>
+              <label><span data-l10n="ui.player-firing-sound">Player firing sound</span><select id="gun-mod-sound-select"></select></label>
             </div>
             <div class="actions subform">
-              <button type="button" id="gun-mod-sound-play" class="quiet">Play</button>
-              <button type="button" id="gun-mod-sound-reset" class="quiet">Reset to template</button>
-              <label class="file-button">Import custom sound<input id="gun-mod-sound-import" type="file" accept=".wav,.ogg" aria-label="Import custom suppressor sound"></label>
-              <button type="button" id="gun-mod-all-sounds" class="quiet">All weapon sounds</button>
+              <button type="button" id="gun-mod-sound-play" class="quiet" data-l10n="ui.play">Play</button>
+              <button type="button" id="gun-mod-sound-reset" class="quiet" data-l10n="ui.reset-to-template">Reset to template</button>
+              <label class="file-button"><span data-l10n="ui.import-custom-sound">Import custom sound</span><input id="gun-mod-sound-import" type="file" accept=".wav,.ogg" aria-label="Import custom suppressor sound" data-l10n-aria-label="ui.import-custom-suppressor-sound"></label>
+              <button type="button" id="gun-mod-all-sounds" class="quiet" data-l10n="ui.all-weapon-sounds">All weapon sounds</button>
             </div>
             <p id="gun-mod-sound-summary" class="hint"></p>
             <p id="gun-mod-sound-status" class="status" role="status"></p>
           </div>
-          <label class="subform">Item description<input id="gun-mod-description" maxlength="160"></label>
-          <div class="actions subform"><button type="button" id="gun-mod-open" class="quiet">Edit attachment mesh</button><button type="button" id="gun-mod-clear" class="quiet" hidden>Remove mesh</button></div>
+          <label class="subform"><span data-l10n="ui.item-description">Item description</span><input id="gun-mod-description" maxlength="160"></label>
+          <div class="actions subform"><button type="button" id="gun-mod-open" class="quiet" data-l10n="ui.edit-attachment-mesh">Edit attachment mesh</button><button type="button" id="gun-mod-clear" class="quiet" hidden data-l10n="ui.remove-mesh">Remove mesh</button></div>
           <p id="gun-mod-file" class="file-status"></p>
-          <label class="check-row subform"><input type="checkbox" id="gun-mod-scope"> Show a scope when an Increase Zoom upgrade is installed</label>
+          <label class="check-row subform"><input type="checkbox" id="gun-mod-scope"> <span data-l10n="ui.show-a-scope-when-an-increase-zoom">Show a scope when an Increase Zoom upgrade is installed</span></label>
           <div id="gun-mod-scope-options" class="subform" hidden>
-            <label class="check-row"><input type="checkbox" id="gun-mod-night-vision"> Night vision while scoped</label>
-            <label><span id="gun-mod-scope-overlay-label">Scope Overlay</span><select id="gun-mod-scope-overlay" aria-labelledby="gun-mod-scope-overlay-label"></select></label>
+            <label class="check-row"><input type="checkbox" id="gun-mod-night-vision"> <span data-l10n="ui.night-vision-while-scoped">Night vision while scoped</span></label>
+            <label><span id="gun-mod-scope-overlay-label" data-l10n="ui.scope-overlay">Scope Overlay</span><select id="gun-mod-scope-overlay" aria-labelledby="gun-mod-scope-overlay-label"></select></label>
             <p id="gun-mod-scope-source" class="hint"></p>
             <div class="actions">
-              <label class="file-button">Import custom overlay NIF<input type="file" id="gun-mod-overlay" accept=".nif"></label>
-              <button type="button" id="gun-mod-clear-overlay" class="quiet" hidden>Remove custom overlay</button>
+              <label class="file-button"><span data-l10n="ui.import-custom-overlay-nif">Import custom overlay NIF</span><input type="file" id="gun-mod-overlay" accept=".nif"></label>
+              <button type="button" id="gun-mod-clear-overlay" class="quiet" hidden data-l10n="ui.remove-custom-overlay">Remove custom overlay</button>
             </div>
             <p id="gun-mod-overlay-name" class="file-status" hidden></p>
-            <p class="hint">Scope settings apply to the weapon. Any installed Increase Zoom upgrade activates the overlay. Set the base aim field of view in Stats.</p>
+            <p class="hint" data-l10n="ui.scope-settings-apply-to-the-weapon-any">Scope settings apply to the weapon. Any installed Increase Zoom upgrade activates the overlay. Set the base aim field of view in Stats.</p>
           </div>
         </fieldset>
       </section>
       <section class="panel" id="textures" role="tabpanel" aria-labelledby="tab-textures" hidden>
-        <div class="panel-heading"><h2>Texture converter</h2><button type="button" class="quiet" id="texture-new">New material</button></div>
-        <p class="muted">Convert PNG, JPEG or WebP to DDS, or rename a compatible DDS. The diffuse path names the whole set.</p>
-        <div class="asset-row"><div><h3>Existing DDS files</h3><p id="texture-name">Choose a folder named textures to preserve the paths referenced by a NIF.</p></div><label class="file-button">Choose texture folder<input type="file" id="texture-files" webkitdirectory multiple aria-label="Choose texture folder"></label><button type="button" class="quiet" id="clear-textures" hidden>Remove</button></div>
-        <fieldset class="texture-form" id="texture-form"><legend class="sr-only">Material settings and source files</legend>
-          <label>Diffuse DDS output path<input id="texture-diffuse-path" placeholder="textures/weapons/my-mod/my-weapon.dds" maxlength="224" spellcheck="false"><small>New materials use the weapon name. For an existing NIF, enter its exact diffuse path.</small></label>
-          <button type="button" class="quiet" id="texture-use-name">Use weapon name</button>
+        <div class="panel-heading"><h2 data-l10n="ui.texture-converter">Texture converter</h2><button type="button" class="quiet" id="texture-new" data-l10n="ui.new-material">New material</button></div>
+        <p class="muted" data-l10n="ui.convert-png-jpeg-or-webp-to-dds">Convert PNG, JPEG or WebP to DDS, or rename a compatible DDS. The diffuse path names the whole set.</p>
+        <div class="asset-row"><div><h3 data-l10n="ui.existing-dds-files">Existing DDS files</h3><p id="texture-name" data-l10n="ui.choose-a-folder-named-textures-to-preserve">Choose a folder named textures to preserve the paths referenced by a NIF.</p></div><label class="file-button"><span data-l10n="ui.choose-texture-folder">Choose texture folder</span><input type="file" id="texture-files" webkitdirectory multiple aria-label="Choose texture folder" data-l10n-aria-label="ui.choose-texture-folder"></label><button type="button" class="quiet" id="clear-textures" hidden data-l10n="ui.remove">Remove</button></div>
+        <fieldset class="texture-form" id="texture-form"><legend class="sr-only" data-l10n="ui.material-settings-and-source-files">Material settings and source files</legend>
+          <label><span data-l10n="ui.diffuse-dds-output-path">Diffuse DDS output path</span><input id="texture-diffuse-path" placeholder="textures/weapons/my-mod/my-weapon.dds" maxlength="224" spellcheck="false"><small data-l10n="ui.new-materials-use-the-weapon-name-for">New materials use the weapon name. For an existing NIF, enter its exact diffuse path.</small></label>
+          <button type="button" class="quiet" id="texture-use-name" data-l10n="ui.use-weapon-name">Use weapon name</button>
           <div class="grid subform">
-            <label>Source normal orientation<select id="texture-normal-orientation"><option value="down">DirectX · green down</option><option value="up">OpenGL · flip green on conversion</option></select></label>
-            <label class="check-row"><input type="checkbox" id="texture-specular-alpha" checked> Enable classic normal-alpha specular</label>
+            <label><span data-l10n="ui.source-normal-orientation">Source normal orientation</span><select id="texture-normal-orientation"><option value="down" data-l10n="ui.directx-green-down">DirectX · green down</option><option value="up" data-l10n="ui.opengl-flip-green-on-conversion">OpenGL · flip green on conversion</option></select></label>
+            <label class="check-row"><input type="checkbox" id="texture-specular-alpha" checked> <span data-l10n="ui.enable-classic-normal-alpha-specular">Enable classic normal-alpha specular</span></label>
           </div>
-          <h3 class="texture-heading">Classic NIF slots</h3>
+          <h3 class="texture-heading" data-l10n="ui.classic-nif-slots">Classic NIF slots</h3>
           <div id="texture-classic"></div>
-          <details class="texture-extras"><summary>Additional classic maps<span id="texture-classic-count"></span></summary><div id="texture-classic-extras"></div></details>
-          <label class="check-row texture-heading"><input type="checkbox" id="texture-pbr"> Add NVForever authored PBR maps</label>
+          <details class="texture-extras"><summary><span data-l10n="ui.additional-classic-maps">Additional classic maps</span><span id="texture-classic-count"></span></summary><div id="texture-classic-extras"></div></details>
+          <label class="check-row texture-heading"><input type="checkbox" id="texture-pbr"> <span data-l10n="ui.add-nvforever-authored-pbr-maps">Add NVForever authored PBR maps</span></label>
           <div id="texture-authored" hidden>
-            <p class="hint">Use a packed ORM or open <strong>Additional PBR maps</strong> to add separate maps. NVForever loads them from <code>textures/pbr/</code> with <strong>Authored materials</strong> enabled. GunKit exports a material TOML with metal gain set to 1.</p>
+            <p class="hint"><span data-l10n="ui.use-a-packed-orm-or-open">Use a packed ORM or open</span> <strong data-l10n="ui.additional-pbr-maps">Additional PBR maps</strong> <span data-l10n="ui.to-add-separate-maps-nvforever-loads-them">to add separate maps. NVForever loads them from</span> <code>textures/pbr/</code> <span data-l10n="ui.with">with</span> <strong data-l10n="ui.authored-materials">Authored materials</strong> <span data-l10n="ui.enabled-gunkit-exports-a-material-toml-with">enabled. GunKit exports a material TOML with metal gain set to 1.</span></p>
             <div id="texture-pbr-slots"></div>
-            <details class="texture-extras"><summary>Additional PBR maps<span id="texture-pbr-count"></span></summary><div id="texture-pbr-extras"></div></details>
+            <details class="texture-extras"><summary><span data-l10n="ui.additional-pbr-maps">Additional PBR maps</span><span id="texture-pbr-count"></span></summary><div id="texture-pbr-extras"></div></details>
           </div>
         </fieldset>
-        <div class="texture-actions"><button type="button" class="quiet" id="texture-convert">Convert &amp; add material</button><button type="button" class="quiet" id="texture-zip" disabled>Export textures ZIP</button></div>
+        <div class="texture-actions"><button type="button" class="quiet" id="texture-convert" data-l10n="ui.convert-add-material">Convert &amp; add material</button><button type="button" class="quiet" id="texture-zip" disabled data-l10n="ui.export-textures-zip">Export textures ZIP</button></div>
         <p id="texture-status" class="status" role="status"></p>
-        <div class="export-file" id="texture-zip-file" hidden><code></code><div><a class="quiet" href="#" download>Download textures ZIP</a><button type="button" class="quiet" hidden>Save textures ZIP as…</button></div></div>
-        <section class="subform" aria-labelledby="material-list-title"><h3 id="material-list-title">Converted materials</h3><ul class="texture-list" id="texture-library"></ul></section>
+        <div class="export-file" id="texture-zip-file" hidden><code></code><div><a class="quiet" href="#" download data-l10n="ui.download-textures-zip">Download textures ZIP</a><button type="button" class="quiet" hidden data-l10n="ui.save-textures-zip-as">Save textures ZIP as…</button></div></div>
+        <section class="subform" aria-labelledby="material-list-title"><h3 id="material-list-title" data-l10n="ui.converted-materials">Converted materials</h3><ul class="texture-list" id="texture-library"></ul></section>
       </section>
       <section class="panel" id="animations" role="tabpanel" aria-labelledby="tab-animations" hidden>
-        <h2>Animation overrides</h2><p class="muted" data-availability>Assign New Vegas KF clips to each view. NVForever applies them only when this plugin’s weapon is equipped.</p>
-        <fieldset class="assets" id="animation-inputs"><legend class="sr-only">Animation clips</legend>
-          <div class="asset-row"><div><h3>First person</h3><p>Player viewmodel rig</p></div><label class="file-button">Add KF clips<input type="file" id="fp-clips" accept=".kf" multiple aria-label="Add first-person KF clips"></label></div>
+        <h2 data-l10n="ui.animation-overrides">Animation overrides</h2><p class="muted" data-availability data-l10n="ui.assign-new-vegas-kf-clips-to-each">Assign New Vegas KF clips to each view. NVForever applies them only when this plugin’s weapon is equipped.</p>
+        <fieldset class="assets" id="animation-inputs"><legend class="sr-only" data-l10n="ui.animation-clips">Animation clips</legend>
+          <div class="asset-row"><div><h3 data-l10n="ui.first-person">First person</h3><p data-l10n="ui.player-viewmodel-rig">Player viewmodel rig</p></div><label class="file-button"><span data-l10n="ui.add-kf-clips">Add KF clips</span><input type="file" id="fp-clips" accept=".kf" multiple aria-label="Add first-person KF clips" data-l10n-aria-label="ui.add-first-person-kf-clips"></label></div>
           <ul class="clips" id="fp-list"></ul>
-          <div class="asset-row"><div><h3>Third person</h3><p>Player and NPC body rig</p></div><label class="file-button">Add KF clips<input type="file" id="tp-clips" accept=".kf" multiple aria-label="Add third-person KF clips"></label></div>
+          <div class="asset-row"><div><h3 data-l10n="ui.third-person">Third person</h3><p data-l10n="ui.player-and-npc-body-rig">Player and NPC body rig</p></div><label class="file-button"><span data-l10n="ui.add-kf-clips">Add KF clips</span><input type="file" id="tp-clips" accept=".kf" multiple aria-label="Add third-person KF clips" data-l10n-aria-label="ui.add-third-person-kf-clips"></label></div>
           <ul class="clips" id="tp-list"></ul>
         </fieldset>
-        <p class="hint">Keep the template’s clip name and internal animation group for each action. For a ballistic pistol, check <code>1hpequip.kf</code>, <code>1hpattackright.kf</code>, and the template’s reload slot.</p>
+        <p class="hint" data-l10n-rich="ui.keep-the-template-s-clip-name-and">Keep the template’s clip name and internal animation group for each action. For a ballistic pistol, check <code>1hpequip.kf</code>, <code>1hpattackright.kf</code>, and the template’s reload slot.</p>
       </section>
       <section class="panel" id="weapon-sounds" role="tabpanel" aria-labelledby="tab-weapon-sounds" hidden>
-        <h2>Weapon Sounds</h2>
+        <h2 data-l10n="ui.weapon-sounds">Weapon Sounds</h2>
         <p id="weapon-sound-hint" class="muted"></p>
-        <fieldset id="weapon-sound-controls" class="assets"><legend class="sr-only">Sound overrides</legend>
+        <fieldset id="weapon-sound-controls" class="assets"><legend class="sr-only" data-l10n="ui.sound-overrides">Sound overrides</legend>
           <div class="grid">
-            <label>Sound slot<select id="weapon-sound-slot"></select></label>
-            <label>Search base-game sounds<input id="weapon-sound-search" type="search"></label>
+            <label><span data-l10n="ui.sound-slot">Sound slot</span><select id="weapon-sound-slot"></select></label>
+            <label><span data-l10n="ui.search-base-game-sounds">Search base-game sounds</span><input id="weapon-sound-search" type="search"></label>
           </div>
-          <label class="subform">Sound<select id="weapon-sound-select"></select></label>
+          <label class="subform"><span data-l10n="ui.sound">Sound</span><select id="weapon-sound-select"></select></label>
           <div class="actions subform">
-            <button type="button" id="weapon-sound-play" class="quiet">Play</button>
-            <button type="button" id="weapon-sound-reset" class="quiet">Reset to template</button>
-            <label class="file-button">Import custom sound<input id="weapon-sound-import" type="file" accept=".wav,.ogg" aria-label="Import custom weapon sound"></label>
+            <button type="button" id="weapon-sound-play" class="quiet" data-l10n="ui.play">Play</button>
+            <button type="button" id="weapon-sound-reset" class="quiet" data-l10n="ui.reset-to-template">Reset to template</button>
+            <label class="file-button"><span data-l10n="ui.import-custom-sound">Import custom sound</span><input id="weapon-sound-import" type="file" accept=".wav,.ogg" aria-label="Import custom weapon sound" data-l10n-aria-label="ui.import-custom-weapon-sound"></label>
           </div>
           <p class="hint" id="weapon-sound-suppressed-summary"></p>
           <p class="status" role="status" id="weapon-sound-status"></p>
         </fieldset>
       </section>
       <section class="panel" id="spawn-commands" role="tabpanel" aria-labelledby="tab-spawn-commands" hidden>
-        <h2>Spawn Commands</h2>
-        <p class="muted">Install the matching export and activate its Code Mod in NVForever, then paste a command into the in-game console.</p>
+        <h2 data-l10n="ui.spawn-commands">Spawn Commands</h2>
+        <p class="muted" data-l10n="ui.install-the-matching-export-and-activate-its">Install the matching export and activate its Code Mod in NVForever, then paste a command into the in-game console.</p>
         <ul id="spawn-command-list" class="spawn-command-list"></ul>
         <p id="spawn-command-status" class="hint" role="status"></p>
       </section>
       <section class="panel" id="world-spawning" role="tabpanel" aria-labelledby="tab-world-spawning" hidden>
-        <h2>World Spawning</h2>
-        <p class="muted">Add your weapon to existing loot or trader stock. NVForever applies these entries while the exported Code Mod is active.</p>
+        <h2 data-l10n="ui.world-spawning">World Spawning</h2>
+        <p class="muted" data-l10n="ui.add-your-weapon-to-existing-loot-or">Add your weapon to existing loot or trader stock. NVForever applies these entries while the exported Code Mod is active.</p>
         <fieldset class="assets" id="world-inputs" disabled>
-          <legend class="sr-only">Distribution settings</legend>
+          <legend class="sr-only" data-l10n="ui.distribution-settings">Distribution settings</legend>
           <div class="actions">
-            <button type="button" class="quiet" id="world-use-template">Use Template Distribution</button>
-            <button type="button" class="quiet" id="world-use-attachments" disabled>Use Same Lists for Attachments</button>
+            <button type="button" class="quiet" id="world-use-template" data-l10n="ui.use-template-distribution">Use Template Distribution</button>
+            <button type="button" class="quiet" id="world-use-attachments" disabled data-l10n="ui.use-same-lists-for-attachments">Use Same Lists for Attachments</button>
           </div>
           <div class="grid subform">
-            <label>Source<select id="world-source">
-              <option value="loot">World loot</option>
-              <option value="trader">Trader stock</option>
-              <option value="all">All leveled item lists</option>
+            <label><span data-l10n="ui.source">Source</span><select id="world-source">
+              <option value="loot" data-l10n="ui.world-loot">World loot</option>
+              <option value="trader" data-l10n="ui.trader-stock">Trader stock</option>
+              <option value="all" data-l10n="ui.all-leveled-item-lists">All leveled item lists</option>
             </select></label>
-            <label id="world-trader-search-label" hidden>Search traders<input id="world-trader-search" type="search" placeholder="Trader name or FormID" autocomplete="off" spellcheck="false"></label>
-            <label id="world-trader-label" hidden>Trader<select id="world-trader"></select></label>
-            <label>Search leveled lists<input id="world-list-search" type="search" placeholder="List name or FormID" autocomplete="off" spellcheck="false"></label>
-            <label id="world-list-label">Leveled list<select id="world-list"></select></label>
+            <label id="world-trader-search-label" hidden><span data-l10n="ui.search-traders">Search traders</span><input id="world-trader-search" type="search" placeholder="Trader name or FormID" autocomplete="off" spellcheck="false" data-l10n-placeholder="ui.trader-name-or-formid"></label>
+            <label id="world-trader-label" hidden><span data-l10n="ui.trader">Trader</span><select id="world-trader"></select></label>
+            <label><span data-l10n="ui.search-leveled-lists">Search leveled lists</span><input id="world-list-search" type="search" placeholder="List name or FormID" autocomplete="off" spellcheck="false" data-l10n-placeholder="ui.list-name-or-formid"></label>
+            <label id="world-list-label"><span data-l10n="ui.leveled-list">Leveled list</span><select id="world-list"></select></label>
           </div>
           <fieldset class="world-trader-lists subform" id="world-trader-lists" hidden>
-            <legend id="world-trader-lists-heading">Trader leveled lists</legend>
+            <legend id="world-trader-lists-heading" data-l10n="ui.trader-leveled-lists">Trader leveled lists</legend>
             <ul id="world-trader-choices"></ul>
-            <p id="world-trader-empty" class="hint" hidden>No leveled stock lists found for this trader.</p>
+            <p id="world-trader-empty" class="hint" hidden data-l10n="ui.no-leveled-stock-lists-found-for-this">No leveled stock lists found for this trader.</p>
             <p id="world-trader-filter-selection" class="hint" role="status" hidden></p>
           </fieldset>
-          <div class="actions subform"><button type="button" class="quiet" id="world-add">Add list</button></div>
-          <h3 class="subform">Distribution preview</h3>
-          <p class="hint">Select what each list can spawn. Enable attachments in Gun Mods to make them available here. Level, quantity, and chance apply to each selected item. Shared lists affect every place that uses them.</p>
+          <div class="actions subform"><button type="button" class="quiet" id="world-add" data-l10n="ui.add-list">Add list</button></div>
+          <h3 class="subform" data-l10n="ui.distribution-preview">Distribution preview</h3>
+          <p class="hint" data-l10n="ui.select-what-each-list-can-spawn-enable">Select what each list can spawn. Enable attachments in Gun Mods to make them available here. Level, quantity, and chance apply to each selected item. Shared lists affect every place that uses them.</p>
           <ul id="world-rows" class="world-rows"></ul>
         </fieldset>
         <p id="world-status" class="status" role="status"></p>
       </section>
     </div>
-    <aside class="summary" aria-label="Export summary">
-      <div class="summary-top"><p class="overline">Build package</p><h2 id="summary-name">Trailhead Sidearm</h2><code id="summary-id">trailhead-sidearm</code></div>
-      <dl><div><dt>Weapon package</dt><dd id="summary-mode">ESP + Code Mod</dd></div><div><dt>Stat overrides</dt><dd id="summary-stats">0</dd></div><div><dt>Custom meshes</dt><dd id="summary-meshes">0</dd></div><div><dt>Custom clips</dt><dd id="summary-clips">0</dd></div></dl>
-      <div class="summary-bottom"><button type="button" id="export" class="primary">Export mod ZIP <span aria-hidden="true">↓</span></button><p id="readiness">Requires the base game master</p>
-        <div class="export-file" id="mod-file" hidden><code></code><div><a class="quiet" href="#" download>Download ZIP</a><button type="button" class="quiet" hidden>Save ZIP as…</button></div></div>
+    <aside class="summary" aria-label="Export summary" data-l10n-aria-label="ui.export-summary">
+      <div class="summary-top"><p class="overline" data-l10n="ui.build-package">Build package</p><h2 id="summary-name">Trailhead Sidearm</h2><code id="summary-id">trailhead-sidearm</code></div>
+      <dl><div><dt data-l10n="ui.weapon-package">Weapon package</dt><dd id="summary-mode" data-l10n="ui.esp-code-mod">ESP + Code Mod</dd></div><div><dt data-l10n="ui.stat-overrides">Stat overrides</dt><dd id="summary-stats">0</dd></div><div><dt data-l10n="ui.custom-meshes">Custom meshes</dt><dd id="summary-meshes">0</dd></div><div><dt data-l10n="ui.custom-clips">Custom clips</dt><dd id="summary-clips">0</dd></div></dl>
+      <div class="summary-bottom"><button type="button" id="export" class="primary"><span data-l10n="ui.export-mod-zip">Export mod ZIP</span> <span aria-hidden="true">↓</span></button><p id="readiness" data-l10n="ui.requires-the-base-game-master">Requires the base game master</p>
+        <div class="export-file" id="mod-file" hidden><code></code><div><a class="quiet" href="#" download data-l10n="ui.download-zip">Download ZIP</a><button type="button" class="quiet" hidden data-l10n="ui.save-zip-as">Save ZIP as…</button></div></div>
       </div>
     </aside>
   </div>
   <p id="status" class="status" role="status" aria-live="polite"></p>
 </main>
 <dialog class="project-dialog" id="new-project-dialog" aria-labelledby="new-project-title">
-  <h2 id="new-project-title">New project</h2>
+  <h2 id="new-project-title" data-l10n="ui.new-project">New project</h2>
   <form method="dialog">
-    <label>Weapon template<select id="new-project-template" aria-label="Weapon template"></select></label>
+    <label><span data-l10n="ui.weapon-template">Weapon template</span><select id="new-project-template" aria-label="Weapon template" data-l10n-aria-label="ui.weapon-template"></select></label>
     <p id="new-project-game-hint" class="hint"></p>
-    <div class="actions"><button class="quiet" value="cancel" autofocus>Cancel</button><button class="quiet" value="create">Create project</button></div>
+    <div class="actions"><button class="quiet" value="cancel" autofocus data-l10n="ui.cancel">Cancel</button><button class="quiet" value="create" data-l10n="ui.create-project">Create project</button></div>
   </form>
 </dialog>
 <dialog class="project-dialog" id="project-unsaved-dialog" aria-labelledby="project-unsaved-title">
-  <h2 id="project-unsaved-title">Save changes?</h2>
+  <h2 id="project-unsaved-title" data-l10n="ui.save-changes">Save changes?</h2>
   <p id="project-unsaved-message"></p>
   <form method="dialog" class="actions">
-    <button class="quiet" value="cancel" autofocus>Cancel</button>
-    <button class="quiet" value="discard">Don’t Save</button>
-    <button class="quiet" value="save">Save</button>
+    <button class="quiet" value="cancel" autofocus data-l10n="ui.cancel">Cancel</button>
+    <button class="quiet" value="discard" data-l10n="ui.don-t-save">Don’t Save</button>
+    <button class="quiet" value="save" data-l10n="ui.save">Save</button>
   </form>
 </dialog>
+<dialog class="project-dialog" id="language-dialog" aria-labelledby="language-title">
+  <header class="credits-header">
+    <h2 id="language-title" data-l10n="ui.language">Language</h2>
+    <form method="dialog"><button type="submit" class="quiet" data-l10n="ui.close">Close</button></form>
+  </header>
+  <label><span data-l10n="ui.interface-language">Interface language</span><select id="language-select"></select></label>
+  <div class="actions">
+    <label class="file-button"><span data-l10n="ui.import-translation">Import translation…</span><input type="file" id="language-import" accept=".json" aria-label="Import translation" data-l10n-aria-label="ui.import-translation-2"></label>
+    <button type="button" class="quiet" id="language-template" data-l10n="ui.download-english-template">Download English template</button>
+  </div>
+  <p class="hint" data-l10n="ui.missing-translations-use-english-language-packs-work">Missing translations use English. Language packs work offline.</p>
+  <div class="export-file" id="language-template-file" hidden><code></code><div><a class="quiet" href="#" download data-l10n="ui.download-english-template">Download English template</a><button type="button" class="quiet" hidden data-l10n="ui.save-template-as">Save template as…</button></div></div>
+  <p id="language-status" class="status" role="status"></p>
+</dialog>
 <dialog id="credits-dialog" aria-labelledby="credits-title">
-  <header class="credits-header"><h2 id="credits-title">GunKit credits</h2><form method="dialog"><button type="submit" class="quiet" autofocus>Close</button></form></header>
-  <p>Developed by OpenAI Codex.</p>
+  <header class="credits-header"><h2 id="credits-title" data-l10n="ui.gunkit-credits">GunKit credits</h2><form method="dialog"><button type="submit" class="quiet" autofocus data-l10n="ui.close">Close</button></form></header>
+  <p data-l10n="ui.developed-by-openai-codex">Developed by OpenAI Codex.</p>
   <dl>
-    <dt>NVForever contributors and LootJunkieAzza</dt>
-    <dd>GunKit uses the NVForever Code Mod SDK’s WIT interface. NVForever’s format documentation informed the editor. NVForever’s <code>fnvtool</code> helped verify generated files.</dd>
-    <dt>Microsoft, John Chadwick, and the Go contributors</dt>
-    <dd>The Windows app uses Microsoft Edge WebView2, John Chadwick’s <code>go-webview2</code> and <code>go-winloader</code>, and Go’s <code>x/sys</code> package.</dd>
-    <dt>Rust and Bytecode Alliance contributors</dt>
-    <dd>Rust and <code>wit-bindgen</code> build the WebAssembly Code Mod that GunKit includes in full exports.</dd>
+    <dt data-l10n="ui.nvforever-contributors-and-lootjunkieazza">NVForever contributors and LootJunkieAzza</dt>
+    <dd data-l10n-rich="ui.gunkit-uses-the-nvforever-code-mod-sdk">GunKit uses the NVForever Code Mod SDK’s WIT interface. NVForever’s format documentation informed the editor. NVForever’s <code>fnvtool</code> helped verify generated files.</dd>
+    <dt data-l10n="ui.microsoft-john-chadwick-and-the-go-contributors">Microsoft, John Chadwick, and the Go contributors</dt>
+    <dd data-l10n-rich="ui.the-windows-app-uses-microsoft-edge-webview2">The Windows app uses Microsoft Edge WebView2, John Chadwick’s <code>go-webview2</code> and <code>go-winloader</code>, and Go’s <code>x/sys</code> package.</dd>
+    <dt data-l10n="ui.rust-and-bytecode-alliance-contributors">Rust and Bytecode Alliance contributors</dt>
+    <dd data-l10n-rich="ui.rust-and-code1-build-the-webassembly-code">Rust and <code>wit-bindgen</code> build the WebAssembly Code Mod that GunKit includes in full exports.</dd>
   </dl>
-  <p class="muted">Project links and third-party notices are in <code>Credits.md</code> and <code>Licenses/</code> in the Windows ZIP.</p>
+  <p class="muted" data-l10n-rich="ui.project-links-and-third-party-notices-are">Project links and third-party notices are in <code>Credits.md</code> and <code>Licenses/</code> in the Windows ZIP.</p>
 </dialog>
 <dialog id="rig-dialog" aria-labelledby="rig-title">
-  <header class="rig-header"><div><h2 id="rig-title">Model converter &amp; rigging</h2><p class="muted">Import a mesh and attach its polygon groups to a New Vegas NIF’s nodes.</p></div><button type="button" id="rig-close" class="quiet">Close</button></header>
+  <header class="rig-header"><div><h2 id="rig-title" data-l10n="ui.model-converter-rigging">Model converter &amp; rigging</h2><p class="muted" data-l10n="ui.import-a-mesh-and-attach-its-polygon">Import a mesh and attach its polygon groups to a New Vegas NIF’s nodes.</p></div><button type="button" id="rig-close" class="quiet" data-l10n="ui.close">Close</button></header>
   <div class="rig-inputs">
-    <label class="file-button">Import OBJ or GLB<input type="file" id="rig-model" accept=".obj,.glb" aria-label="Import OBJ or GLB"></label><span id="rig-model-name">No model selected</span>
-    <label class="file-button">Load reference NIF<input type="file" id="rig-reference" accept=".nif" aria-label="Load reference NIF"></label><span id="rig-reference-name">Standalone root</span>
-    <button type="button" id="rig-clear-reference" class="quiet" hidden>Clear reference</button>
+    <label class="file-button"><span data-l10n="ui.import-obj-or-glb">Import OBJ or GLB</span><input type="file" id="rig-model" accept=".obj,.glb" aria-label="Import OBJ or GLB" data-l10n-aria-label="ui.import-obj-or-glb"></label><span id="rig-model-name" data-l10n="ui.no-model-selected">No model selected</span>
+    <label class="file-button"><span data-l10n="ui.load-reference-nif">Load reference NIF</span><input type="file" id="rig-reference" accept=".nif" aria-label="Load reference NIF" data-l10n-aria-label="ui.load-reference-nif"></label><span id="rig-reference-name" data-l10n="ui.standalone-root">Standalone root</span>
+    <button type="button" id="rig-clear-reference" class="quiet" hidden data-l10n="ui.clear-reference">Clear reference</button>
   </div>
   <div class="rig-template">
-    <label>Template reference view<select id="rig-template-view" aria-label="Template reference view"><option value="third">World / third person</option><option value="first">First person</option></select></label>
-    <button type="button" id="rig-load-template" class="quiet">Use template NIF</button>
+    <label><span data-l10n="ui.template-reference-view">Template reference view</span><select id="rig-template-view" aria-label="Template reference view" data-l10n-aria-label="ui.template-reference-view"><option value="third" data-l10n="ui.world-third-person">World / third person</option><option value="first" data-l10n="ui.first-person">First person</option></select></label>
+    <button type="button" id="rig-load-template" class="quiet" data-l10n="ui.use-template-nif">Use template NIF</button>
     <p id="rig-template-source" class="muted"></p>
   </div>
   <div class="rig-layout">
-    <section class="rig-view" aria-label="3D model preview">
-      <div class="rig-tools"><div class="rig-display-toggles"><label><input type="checkbox" id="rig-show-nodes" checked> Show nodes</label><label><input type="checkbox" id="rig-show-node-names" disabled> Show all node names</label><label><input type="checkbox" id="rig-show-reference" disabled> Show reference mesh</label></div><div class="rig-camera-tools"><label id="rig-view-up-label" hidden>View up<select id="rig-view-up" aria-label="View up"><option>+Y</option><option value="-Y">−Y</option><option>+Z</option><option value="-Z">−Z</option><option>+X</option><option value="-X">−X</option></select></label><button type="button" class="quiet" id="rig-reset-view">Reset view</button></div></div>
+    <section class="rig-view" aria-label="3D model preview" data-l10n-aria-label="ui.3d-model-preview">
+      <div class="rig-tools"><div class="rig-display-toggles"><label><input type="checkbox" id="rig-show-nodes" checked> <span data-l10n="ui.show-nodes">Show nodes</span></label><label><input type="checkbox" id="rig-show-node-names" disabled> <span data-l10n="ui.show-all-node-names">Show all node names</span></label><label><input type="checkbox" id="rig-show-reference" disabled> <span data-l10n="ui.show-reference-mesh">Show reference mesh</span></label></div><div class="rig-camera-tools"><label id="rig-view-up-label" hidden><span data-l10n="ui.view-up">View up</span><select id="rig-view-up" aria-label="View up" data-l10n-aria-label="ui.view-up"><option>+Y</option><option value="-Y">−Y</option><option>+Z</option><option value="-Z">−Z</option><option>+X</option><option value="-X">−X</option></select></label><button type="button" class="quiet" id="rig-reset-view" data-l10n="ui.reset-view">Reset view</button></div></div>
       <div class="rig-tools rig-camera-tools">
-        <label>Projection<select data-rig-projection><option value="orthographic">Orthographic</option><option value="perspective">Perspective</option></select></label>
-        <label>Snap to axis<select data-rig-axis aria-label="Snap to axis"><option value="">Choose axis</option><option>+X</option><option value="-X">−X</option><option>+Y</option><option value="-Y">−Y</option><option>+Z</option><option value="-Z">−Z</option></select></label>
-        <button type="button" class="quiet" data-rig-frame>Frame Selected</button>
+        <label><span data-l10n="ui.projection">Projection</span><select data-rig-projection><option value="orthographic" data-l10n="ui.orthographic">Orthographic</option><option value="perspective" data-l10n="ui.perspective">Perspective</option></select></label>
+        <label><span data-l10n="ui.snap-to-axis">Snap to axis</span><select data-rig-axis aria-label="Snap to axis" data-l10n-aria-label="ui.snap-to-axis"><option value="" data-l10n="ui.choose-axis">Choose axis</option><option>+X</option><option value="-X">−X</option><option>+Y</option><option value="-Y">−Y</option><option>+Z</option><option value="-Z">−Z</option></select></label>
+        <button type="button" class="quiet" data-rig-frame data-l10n="ui.frame-selected">Frame Selected</button>
       </div>
-      <div class="rig-tools rig-transform-tools" role="group" aria-label="Mesh transform">
-        <button type="button" class="quiet" data-rig-mode="move" aria-pressed="false">Move</button>
-        <button type="button" class="quiet" data-rig-mode="rotate" aria-pressed="false">Rotate</button>
-        <button type="button" class="quiet" data-rig-mode="scale" aria-pressed="false">Scale</button>
+      <div class="rig-tools rig-transform-tools" role="group" aria-label="Mesh transform" data-l10n-aria-label="ui.mesh-transform">
+        <button type="button" class="quiet" data-rig-mode="move" aria-pressed="false" data-l10n="ui.move">Move</button>
+        <button type="button" class="quiet" data-rig-mode="rotate" aria-pressed="false" data-l10n="ui.rotate">Rotate</button>
+        <button type="button" class="quiet" data-rig-mode="scale" aria-pressed="false" data-l10n="ui.scale">Scale</button>
       </div>
       <div class="rig-canvas-wrap">
-        <canvas id="rig-canvas" aria-label="Orbitable model viewport. Click a polygon group to select it."></canvas><canvas id="rig-joints" aria-hidden="true"></canvas>
-        <div id="rig-empty">Import an OBJ or GLB to preview it here.</div>
+        <canvas id="rig-canvas" aria-label="Orbitable model viewport. Click a polygon group to select it." data-l10n-aria-label="ui.orbitable-model-viewport-click-a-polygon-group"></canvas><canvas id="rig-joints" aria-hidden="true"></canvas>
+        <div id="rig-empty" data-l10n="ui.import-an-obj-or-glb-to-preview">Import an OBJ or GLB to preview it here.</div>
       </div>
-      <div class="rig-tools rig-edit-tools"><label><input type="checkbox" id="rig-material-preview"> Material preview</label><label><input type="checkbox" id="rig-move-nodes"> Move nodes</label><label id="rig-move-label" hidden>Node to move<select id="rig-move-node"></select></label></div>
-      <p class="hint" id="rig-view-hint">Drag to orbit. Scroll to zoom. Click geometry to select its group.</p>
-      <details class="rig-transform"><summary>Model alignment</summary>
-        <p class="hint">Use New Vegas model units. Rotate and offset the imported model to line up with the reference pivots.</p>
+      <div class="rig-tools rig-edit-tools"><label><input type="checkbox" id="rig-material-preview"> <span data-l10n="ui.material-preview">Material preview</span></label><label><input type="checkbox" id="rig-move-nodes"> <span data-l10n="ui.move-nodes">Move nodes</span></label><label id="rig-move-label" hidden><span data-l10n="ui.node-to-move">Node to move</span><select id="rig-move-node"></select></label></div>
+      <p class="hint" id="rig-view-hint" data-l10n="ui.drag-to-orbit-scroll-to-zoom-click">Drag to orbit. Scroll to zoom. Click geometry to select its group.</p>
+      <details class="rig-transform"><summary data-l10n="ui.model-alignment">Model alignment</summary>
+        <p class="hint" data-l10n="ui.use-new-vegas-model-units-rotate-and">Use New Vegas model units. Rotate and offset the imported model to line up with the reference pivots.</p>
         <div class="rig-fields">
-          <label>Scale<input type="number" id="rig-scale" min="0.000001" max="1000000" step="any" value="1"></label>
-          <label>X offset<input type="number" id="rig-x" step="any" value="0"></label>
-          <label>Y offset<input type="number" id="rig-y" step="any" value="0"></label>
-          <label>Z offset<input type="number" id="rig-z" step="any" value="0"></label>
-          <label>X rotation °<input type="number" id="rig-rx" step="any" value="0"></label>
-          <label>Y rotation °<input type="number" id="rig-ry" step="any" value="0"></label>
-          <label>Z rotation °<input type="number" id="rig-rz" step="any" value="0"></label>
+          <label><span data-l10n="ui.scale">Scale</span><input type="number" id="rig-scale" min="0.000001" max="1000000" step="any" value="1"></label>
+          <label><span data-l10n="ui.x-offset">X offset</span><input type="number" id="rig-x" step="any" value="0"></label>
+          <label><span data-l10n="ui.y-offset">Y offset</span><input type="number" id="rig-y" step="any" value="0"></label>
+          <label><span data-l10n="ui.z-offset">Z offset</span><input type="number" id="rig-z" step="any" value="0"></label>
+          <label><span data-l10n="ui.x-rotation">X rotation °</span><input type="number" id="rig-rx" step="any" value="0"></label>
+          <label><span data-l10n="ui.y-rotation">Y rotation °</span><input type="number" id="rig-ry" step="any" value="0"></label>
+          <label><span data-l10n="ui.z-rotation">Z rotation °</span><input type="number" id="rig-rz" step="any" value="0"></label>
         </div>
       </details>
     </section>
-    <section class="rig-side" aria-label="Polygon group assignments">
-      <h3>Polygon groups</h3>
-      <ul id="rig-groups" aria-label="Polygon groups" class="rig-groups"><li class="muted">No groups yet</li></ul>
+    <section class="rig-side" aria-label="Polygon group assignments" data-l10n-aria-label="ui.polygon-group-assignments">
+      <h3 data-l10n="ui.polygon-groups">Polygon groups</h3>
+      <ul id="rig-groups" aria-label="Polygon groups" class="rig-groups" data-l10n-aria-label="ui.polygon-groups"><li class="muted" data-l10n="ui.no-groups-yet">No groups yet</li></ul>
       <div id="rig-assignment" hidden>
-        <h3 id="rig-selection">Selected group</h3>
-        <label>Parent node<select id="rig-parent"></select></label>
-        <label>Material<select id="rig-material" aria-label="Material"><option value="">None</option></select></label>
+        <h3 id="rig-selection" data-l10n="ui.selected-group">Selected group</h3>
+        <label><span data-l10n="ui.parent-node">Parent node</span><select id="rig-parent"></select></label>
+        <label><span data-l10n="ui.material">Material</span><select id="rig-material" aria-label="Material" data-l10n-aria-label="ui.material"><option value="" data-l10n="ui.none">None</option></select></label>
       </div>
     </section>
   </div>
   <footer class="rig-footer">
     <p id="rig-status" role="status" class="status"></p>
-    <div class="export-file" id="rig-file" hidden><code></code><div><a class="quiet" href="#" download>Download NIF again</a><button type="button" class="quiet" hidden>Save NIF as…</button></div></div>
-    <div class="rig-actions"><button type="button" class="quiet" id="rig-download" disabled>Download NIF</button><button type="button" class="quiet" id="rig-apply-first" disabled>Use in first person</button><button type="button" class="quiet" id="rig-apply-third" disabled>Use as world mesh</button><button type="button" class="primary" id="rig-apply-both" disabled>Apply to Both Views</button></div>
+    <div class="export-file" id="rig-file" hidden><code></code><div><a class="quiet" href="#" download data-l10n="ui.download-nif-again">Download NIF again</a><button type="button" class="quiet" hidden data-l10n="ui.save-nif-as">Save NIF as…</button></div></div>
+    <div class="rig-actions"><button type="button" class="quiet" id="rig-download" disabled data-l10n="ui.download-nif">Download NIF</button><button type="button" class="quiet" id="rig-apply-first" disabled data-l10n="ui.use-in-first-person">Use in first person</button><button type="button" class="quiet" id="rig-apply-third" disabled data-l10n="ui.use-as-world-mesh">Use as world mesh</button><button type="button" class="primary" id="rig-apply-both" disabled data-l10n="ui.apply-to-both-views">Apply to Both Views</button></div>
   </footer>
 </dialog>
 <dialog id="gun-mod-dialog" aria-labelledby="gun-mod-title">
-  <header class="rig-header"><h2 id="gun-mod-title">Attachment mesh</h2><form method="dialog"><button type="submit" class="quiet">Close</button></form></header>
+  <header class="rig-header"><h2 id="gun-mod-title" data-l10n="ui.attachment-mesh">Attachment mesh</h2><form method="dialog"><button type="submit" class="quiet" data-l10n="ui.close">Close</button></form></header>
   <div class="rig-inputs">
-    <label class="file-button">Import attachment OBJ or GLB<input type="file" id="gun-mod-model" accept=".obj,.glb" aria-label="Import attachment OBJ or GLB"></label>
-    <label>Weapon view<select id="gun-mod-view"><option value="third">World / third person</option><option value="first">First person</option></select></label>
+    <label class="file-button"><span data-l10n="ui.import-attachment-obj-or-glb">Import attachment OBJ or GLB</span><input type="file" id="gun-mod-model" accept=".obj,.glb" aria-label="Import attachment OBJ or GLB" data-l10n-aria-label="ui.import-attachment-obj-or-glb"></label>
+    <label><span data-l10n="ui.weapon-view">Weapon view</span><select id="gun-mod-view"><option value="third" data-l10n="ui.world-third-person">World / third person</option><option value="first" data-l10n="ui.first-person">First person</option></select></label>
     <span id="gun-mod-base-name"></span>
   </div>
   <div class="rig-layout">
-    <section class="rig-view" aria-label="Attachment preview">
+    <section class="rig-view" aria-label="Attachment preview" data-l10n-aria-label="ui.attachment-preview">
       <div class="rig-tools">
-        <label><input type="checkbox" id="gun-mod-show-base" checked> Show weapon mesh</label>
-        <label><input type="checkbox" id="gun-mod-preview-material"> Material preview</label>
-        <button type="button" id="gun-mod-reset" class="quiet">Reset view</button>
+        <label><input type="checkbox" id="gun-mod-show-base" checked> <span data-l10n="ui.show-weapon-mesh">Show weapon mesh</span></label>
+        <label><input type="checkbox" id="gun-mod-preview-material"> <span data-l10n="ui.material-preview">Material preview</span></label>
+        <button type="button" id="gun-mod-reset" class="quiet" data-l10n="ui.reset-view">Reset view</button>
       </div>
       <div class="rig-tools rig-camera-tools">
-        <label>Projection<select data-rig-projection><option value="orthographic">Orthographic</option><option value="perspective">Perspective</option></select></label>
-        <label>Snap to axis<select data-rig-axis aria-label="Snap to axis"><option value="">Choose axis</option><option>+X</option><option value="-X">−X</option><option>+Y</option><option value="-Y">−Y</option><option>+Z</option><option value="-Z">−Z</option></select></label>
-        <button type="button" class="quiet" data-rig-frame>Frame Selected</button>
+        <label><span data-l10n="ui.projection">Projection</span><select data-rig-projection><option value="orthographic" data-l10n="ui.orthographic">Orthographic</option><option value="perspective" data-l10n="ui.perspective">Perspective</option></select></label>
+        <label><span data-l10n="ui.snap-to-axis">Snap to axis</span><select data-rig-axis aria-label="Snap to axis" data-l10n-aria-label="ui.snap-to-axis"><option value="" data-l10n="ui.choose-axis">Choose axis</option><option>+X</option><option value="-X">−X</option><option>+Y</option><option value="-Y">−Y</option><option>+Z</option><option value="-Z">−Z</option></select></label>
+        <button type="button" class="quiet" data-rig-frame data-l10n="ui.frame-selected">Frame Selected</button>
       </div>
-      <div class="rig-tools rig-transform-tools" role="group" aria-label="Mesh transform">
-        <button type="button" class="quiet" data-rig-mode="move" aria-pressed="false">Move</button>
-        <button type="button" class="quiet" data-rig-mode="rotate" aria-pressed="false">Rotate</button>
-        <button type="button" class="quiet" data-rig-mode="scale" aria-pressed="false">Scale</button>
+      <div class="rig-tools rig-transform-tools" role="group" aria-label="Mesh transform" data-l10n-aria-label="ui.mesh-transform">
+        <button type="button" class="quiet" data-rig-mode="move" aria-pressed="false" data-l10n="ui.move">Move</button>
+        <button type="button" class="quiet" data-rig-mode="rotate" aria-pressed="false" data-l10n="ui.rotate">Rotate</button>
+        <button type="button" class="quiet" data-rig-mode="scale" aria-pressed="false" data-l10n="ui.scale">Scale</button>
       </div>
       <div class="rig-canvas-wrap">
-        <canvas id="gun-mod-canvas" aria-label="Attachment and weapon preview"></canvas><canvas id="gun-mod-joints" aria-hidden="true"></canvas>
+        <canvas id="gun-mod-canvas" aria-label="Attachment and weapon preview" data-l10n-aria-label="ui.attachment-and-weapon-preview"></canvas><canvas id="gun-mod-joints" aria-hidden="true"></canvas>
       </div>
-      <p class="hint">The blue wireframe is the weapon mesh for the selected view. Drag to orbit and scroll to zoom.</p>
-      <details class="rig-transform" open><summary>Attachment alignment</summary><button type="button" id="gun-mod-copy-transform" class="quiet" title="Copies the scale, position, and rotation saved by the model converter for this view." disabled>Copy weapon transform</button><div class="rig-fields" id="gun-mod-alignment"></div></details>
+      <p class="hint" data-l10n="ui.the-blue-wireframe-is-the-weapon-mesh">The blue wireframe is the weapon mesh for the selected view. Drag to orbit and scroll to zoom.</p>
+      <details class="rig-transform" open><summary data-l10n="ui.attachment-alignment">Attachment alignment</summary><button type="button" id="gun-mod-copy-transform" class="quiet" title="Copies the scale, position, and rotation saved by the model converter for this view." disabled data-l10n-title="ui.copies-the-scale-position-and-rotation-saved" data-l10n="ui.copy-weapon-transform">Copy weapon transform</button><div class="rig-fields" id="gun-mod-alignment"></div></details>
     </section>
-    <section class="rig-side" aria-label="Attachment group assignments">
-      <label>Hide weapon groups<select id="gun-mod-hide-group" aria-describedby="gun-mod-hidden-summary" disabled></select></label>
+    <section class="rig-side" aria-label="Attachment group assignments" data-l10n-aria-label="ui.attachment-group-assignments">
+      <label><span data-l10n="ui.hide-weapon-groups">Hide weapon groups</span><select id="gun-mod-hide-group" aria-describedby="gun-mod-hidden-summary" disabled></select></label>
       <p id="gun-mod-hidden-summary" class="hint" role="status"></p>
-      <h3>Polygon groups</h3>
-      <ul id="gun-mod-groups" class="rig-groups" aria-label="Attachment polygon groups"></ul>
+      <h3 data-l10n="ui.polygon-groups">Polygon groups</h3>
+      <ul id="gun-mod-groups" class="rig-groups" aria-label="Attachment polygon groups" data-l10n-aria-label="ui.attachment-polygon-groups"></ul>
       <fieldset class="assets" id="gun-mod-assignment" hidden>
-        <legend class="sr-only">Selected attachment group</legend>
-        <label>Attachment parent node<select id="gun-mod-parent"></select></label>
-        <label>Attachment material<select id="gun-mod-material"></select></label>
+        <legend class="sr-only" data-l10n="ui.selected-attachment-group">Selected attachment group</legend>
+        <label><span data-l10n="ui.attachment-parent-node">Attachment parent node</span><select id="gun-mod-parent"></select></label>
+        <label><span data-l10n="ui.attachment-material">Attachment material</span><select id="gun-mod-material"></select></label>
       </fieldset>
     </section>
   </div>
   <footer class="rig-footer"><p id="gun-mod-status" class="status" role="status"></p></footer>
 </dialog>
 <script>/* CODE MOD ASSETS */</script>
+<script>/* LOCALIZATION */</script>
 <script>/* CORE */</script>
 <script>/* WORLD DATA */</script>
 <script>/* AMMO */</script>
@@ -468,5 +486,6 @@
 <script>/* GUN MODS */</script>
 <script>/* WORLD UI */</script>
 <script>/* PROJECT IO */</script>
+<script>initializeLocalization();</script>
 </body>
 </html>

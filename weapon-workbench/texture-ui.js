@@ -3,7 +3,7 @@
 const textureUi = { files:{}, editId:0, autoPath:true, nextId:1, converting:false, job:0, rows:new Map() };
 
 function textureStatus(message,failed=false) {
-  $('texture-status').textContent=message;
+  setLocalizedText($('texture-status'),message);
   $('texture-status').dataset.error=String(failed);
 }
 
@@ -28,13 +28,13 @@ function renderTextureRows() {
   try { paths=textureMaterialPaths(value('texture-diffuse-path')); } catch { /* Incomplete input while editing. */ }
   for (const [id,keys] of [['texture-classic-count',classicExtraKeys],['texture-pbr-count',pbrExtraKeys]]) {
     const count=keys.filter(key=>textureUi.files[key]).length;
-    $(id).textContent=count ? ` · ${count} selected` : '';
+    setLocalizedText($(id),count ? message("ui.count-selected",{count}) : '');
   }
   for (const [key,{name,clear,output,input}] of textureUi.rows) {
     const file=textureUi.files[key];
     const hasOutput = file || (key==='normal'&&textureUi.files.specular) || (key==='orm'&&['occlusion','roughness','metallic'].some(k=>textureUi.files[k]));
-    output.textContent=hasOutput ? paths[key] || '' : '';
-    name.textContent=file?.name || materialSlots[key].note || '';
+    setLocalizedText(output,hasOutput ? paths[key] || '' : '');
+    setLocalizedText(name,file?.name || (materialSlots[key].note ? message(`texture.${key}.note`) : ''));
     clear.hidden=!file;
     input.disabled=key in authoredTextureSlots && !pbr;
   }
@@ -45,27 +45,29 @@ function renderTextureLibrary() {
   $('texture-zip').disabled=textureUi.converting||!ui.materials.size;
   if (!ui.materials.size) {
     const empty=document.createElement('li');
-    empty.textContent='No converted materials'; empty.className='muted'; list.replaceChildren(empty);
+    setLocalizedText(empty,message("ui.no-converted-materials")); empty.className='muted'; list.replaceChildren(empty);
     return;
   }
   list.replaceChildren(...[...ui.materials].map(([id,material])=>{
     const row=document.createElement('li'), text=document.createElement('div'), code=document.createElement('code'), detail=document.createElement('small');
     const actions=document.createElement('div'), edit=document.createElement('button'), remove=document.createElement('button');
-    code.textContent=material.path;
-    detail.textContent=`${material.entries.length} DDS file${material.entries.length===1?'':'s'} · ${material.nifSlots.pbr?'Classic + PBR':'Classic'}`;
+    setLocalizedText(code,material.path);
+    const count=material.entries.length;
+    const mode=message(material.nifSlots.pbr ? 'ui.classic-pbr' : 'ui.classic');
+    setLocalizedText(detail,message(count===1 ? 'texture.dds-detail-one' : 'texture.dds-detail-many',{count,mode}));
     text.append(code,detail);
     actions.className='actions';
     edit.type=remove.type='button'; edit.className=remove.className='quiet';
-    edit.textContent='Edit'; remove.textContent='Remove';
-    edit.setAttribute('aria-label',`Edit ${material.path}`);
-    remove.setAttribute('aria-label',`Remove ${material.path}`);
+    setLocalizedText(edit,message("ui.edit")); setLocalizedText(remove,message("ui.remove"));
+    setLocalizedContent(edit,"aria-label",message("ui.edit-path",{path:material.path}));
+    setLocalizedContent(remove,"aria-label",message("ui.remove-path",{path:material.path}));
     edit.onclick=()=>{ if (!textureUi.converting) setTextureDraft(material.settings,id); };
     remove.onclick=()=>{
       if (textureUi.converting) return;
       ui.materials.delete(id); ui.textureRevision++;
       if (textureUi.editId===id) setTextureDraft();
       renderTextureLibrary();
-      textureStatus(`Removed ${material.path} from the mod export.`);
+      textureStatus(message("ui.removed-path-from-the-mod-export",{path:material.path}));
     };
     actions.append(edit,remove);row.append(text,actions);
     return row;
@@ -80,7 +82,7 @@ function setTextureDraft(settings,id=0) {
   $('texture-pbr').checked=settings?.pbr ?? false;
   $('texture-normal-orientation').value=settings?.flip?'up':'down';
   $('texture-specular-alpha').checked=settings?.specularAlpha ?? true;
-  $('texture-convert').textContent=id?'Convert & update material':'Convert & add material';
+  setLocalizedText($('texture-convert'),id?message("ui.convert-update-material"):message("ui.convert-add-material"));
   initializeTexturePath();
   textureStatus('');
 }
@@ -99,16 +101,17 @@ function resetTextureMaterials() {
 }
 
 function populateMaterialSlots(slots,target) {
-  for (const [key,spec] of Object.entries(slots)) {
+  for (const key of Object.keys(slots)) {
     const row=document.createElement('div'), desc=document.createElement('div');
     const title=document.createElement('h4'), name=document.createElement('small'), output=document.createElement('code');
     const button=document.createElement('label'), input=document.createElement('input'), clear=document.createElement('button');
-    row.className='texture-row'; title.textContent=spec.label;
+    const label=message(`texture.${key}.label`);
+    row.className='texture-row'; setLocalizedText(title,label);
     output.className='texture-output';
-    button.className='file-button';button.textContent='Choose file';
+    button.className='file-button';setLocalizedText(button,message("ui.choose-file"));
     input.type='file'; input.accept=key==='cube'?'.dds':key==='specular'||['occlusion','roughness','metallic'].includes(key)?'.png,.jpg,.jpeg,.webp':'.png,.jpg,.jpeg,.webp,.dds';
-    input.setAttribute('aria-label',`Choose ${spec.label}`);
-    clear.type='button';clear.className='quiet';clear.textContent='Remove';clear.setAttribute('aria-label',`Remove ${spec.label}`);
+    setLocalizedContent(input,"aria-label",message("ui.choose-label",{label}));
+    clear.type='button';clear.className='quiet';setLocalizedText(clear,message("ui.remove"));setLocalizedContent(clear,"aria-label",message("ui.remove-label",{label}));
     input.onchange=(event)=>{
       const file=event.target.files[0];
       event.target.value='';
@@ -135,7 +138,7 @@ $('texture-pbr').onchange=renderTextureRows;
 $('texture-diffuse-path').oninput=()=>{textureUi.autoPath=false;renderTextureRows();};
 $('texture-use-name').onclick=()=>{
   const path=weaponTexturePath();
-  if (!path) { textureStatus('Enter a valid Mod ID in Setup to use the weapon name.',true); return; }
+  if (!path) { textureStatus(message("ui.enter-a-valid-mod-id-in-setup-2"),true); return; }
   textureUi.autoPath=true;
   initializeTexturePath();
   textureStatus('');
@@ -161,7 +164,8 @@ $('texture-convert').onclick=async()=>{
     ui.materials.set(id,material); ui.textureRevision++;
     setTextureDraft(settings,id);
     renderTextureLibrary();
-    textureStatus(`${material.entries.length} DDS file${material.entries.length===1?'':'s'} ready. The material is available in the rigging window and Full weapon mod ZIP.`);
+    const count=material.entries.length;
+    textureStatus(message(count===1 ? 'texture.material-ready-one' : 'texture.material-ready-many',{count}));
   } catch(error) { if (job===textureUi.job) textureStatus(error.message,true); }
   finally {
     if (job===textureUi.job) {
@@ -178,7 +182,7 @@ $('texture-zip').onclick=async()=>{
     const entries=exportTextureMaterials(ui.materials);
     const file=await archive(entries);
     presentDownload('texture-zip-file',file,'nvforever-textures.zip',textureStatus);
-    textureStatus('Textures ZIP ready.');
+    textureStatus(message("ui.textures-zip-ready"));
   } catch(error) { textureStatus(error.message,true); }
   finally { $('texture-zip').disabled=!ui.materials.size; }
 };

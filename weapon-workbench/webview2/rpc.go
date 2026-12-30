@@ -47,6 +47,8 @@ func (s *storage) operations() map[string]nativeCall {
 		"projectLibrary":   noArgs(func() (projectLibrary, error) { return s.library, nil }),
 		"resetProject":     noArgs(func() (any, error) { s.resetProject(); return nil, nil }),
 		"rememberGame":     command(s.rememberGame),
+		"loadLanguages":    noArgs(s.loadLanguages),
+		"saveLanguages":    command(s.saveLanguages),
 		"beginReadAsset":   binding(s.beginReadAsset),
 		"readChunk":        noArgs(s.readChunk),
 		"finishOpen":       command(s.acceptProject),

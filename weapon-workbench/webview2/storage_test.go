@@ -216,3 +216,28 @@ func TestGameFilesExtractionAndExport(t *testing.T) {
 		t.Fatal("did not use chosen export path")
 	}
 }
+
+func TestLanguagePreferencesPersistIndependentlyOfProjects(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "GunKit", "project-library.json")
+	first := &storage{libraryPath: path}
+	settings, err := first.loadLanguages()
+	must(t, err)
+	if settings != "" {
+		t.Fatalf("unexpected initial language settings: %q", settings)
+	}
+	must(t, first.saveLanguages(`{"selected":"es","packs":[{"locale":"es","name":"Español"}]}`))
+
+	reopened := &storage{libraryPath: path}
+	must(t, reopened.saveLanguages(`{"selected":"en","packs":[{"locale":"es","name":"Español"}]}`))
+	if err := reopened.saveLanguages("invalid JSON"); err == nil {
+		t.Fatal("expected invalid JSON to be rejected")
+	}
+	settings, err = first.loadLanguages()
+	must(t, err)
+	if settings != `{"selected":"en","packs":[{"locale":"es","name":"Español"}]}` {
+		t.Fatalf("unexpected restored language settings: %q", settings)
+	}
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatalf("language settings wrote to the project library: %v", err)
+	}
+}

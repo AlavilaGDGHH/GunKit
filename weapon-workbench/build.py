@@ -12,6 +12,7 @@ wasm = [base64.b64encode(component.read_bytes()).decode('ascii') for component i
 html = html.replace('/* CODE MOD ASSETS */', f'const weaponWasm = {json.dumps(wasm)};')
 for marker, name in {
     'STYLES': 'style.css',
+    'LOCALIZATION': 'localization.js',
     'CORE': 'core.js',
     'WORLD DATA': 'world-data.js',
     'AMMO': 'ammo.js',
@@ -36,6 +37,9 @@ for marker, name in {
     'MATERIAL PREVIEW': 'material-preview.js',
 }.items():
     html = html.replace(f'/* {marker} */', (source / name).read_text(encoding='utf-8').rstrip())
+english = json.loads((source / 'translations' / 'en.json').read_text(encoding='utf-8'))
+messages = json.dumps(english['messages'], ensure_ascii=False).replace('<', r'\u003c')
+html = html.replace('/* ENGLISH MESSAGES */', messages)
 # Keep the earlier artifact path available for saved links and the existing preview.
 for filename in ('GunKit.html', 'NVForever-Weapon-Workbench.html'):
     (source.parent / filename).write_text(html, encoding='utf-8')

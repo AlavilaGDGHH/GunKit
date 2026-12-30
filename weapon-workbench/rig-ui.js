@@ -19,7 +19,7 @@ function writeRigAlignment(prefix,index,number) {
 }
 
 function rigStatus(message, failed=false) {
-  $('rig-status').textContent = message;
+  setLocalizedText($('rig-status'),message);
   $('rig-status').dataset.error = String(failed);
 }
 
@@ -36,8 +36,8 @@ function rigAlignment(numbers,strict=false) {
 }
 
 function rigMaterialOptions(selected) {
-  const options=[new Option('None',''),...[...ui.materials].map(([id,material])=>new Option(material.path,String(id)))];
-  if (selected && !ui.materials.has(selected)) options.push(new Option('Removed material',String(selected)));
+  const options=[localizedOption(message("ui.none"),''),...[...ui.materials].map(([id,material])=>new Option(material.path,String(id)))];
+  if (selected && !ui.materials.has(selected)) options.push(localizedOption(message("ui.removed-material"),String(selected)));
   return options;
 }
 
@@ -53,8 +53,8 @@ function rigRefreshPreview() {
   const names=$('rig-show-node-names');
   names.disabled=!showNodes || !rigUi.reference;
   const moving=$('rig-move-nodes').checked && !$('rig-move-nodes').disabled;
-  $('rig-view-hint').textContent=moving ? 'Click a node to select it. Drag a gizmo arrow to move it along that screen axis.'
-    : 'Drag to orbit. Scroll to zoom. Click geometry to select its group.';
+  setLocalizedText($('rig-view-hint'),moving ? message("ui.click-a-node-to-select-it-drag")
+    : message("ui.drag-to-orbit-scroll-to-zoom-click"));
   rigUi.viewport?.update({ nodes:rigUi.nodes, meshes:rigUi.meshes, placement:rigPlacement(), selected:rigUi.selected,
     highlighted:rigUi.meshes[rigUi.selected]?.node ?? -1, showNodes, showNodeNames:names.checked && !names.disabled,
     showReference:$('rig-show-reference').checked, moveNode:moving ? rigUi.moveNode : -1,
@@ -94,8 +94,8 @@ function rigRefreshButtons() {
   $('rig-reference').disabled=rigUi.loading>0;
   $('rig-clear-reference').disabled=rigUi.loading>0;
   $('rig-template-view').disabled=rigUi.loading>0;
-  $('rig-template-source').textContent = !ui.gameData ? 'Choose the game Data folder in Setup to use the selected weapon’s mesh.'
-    : template ? template.name : 'Choose a template weapon in Setup.';
+  setLocalizedText($('rig-template-source'),!ui.gameData ? message("ui.choose-the-game-data-folder-in-setup")
+    : template ? template.name : message("ui.choose-a-template-weapon-in-setup"));
   $('rig-apply-third').disabled=$('rig-apply-first').disabled=$('rig-apply-both').disabled=disabled || mode() !== 'esp';
 }
 
@@ -109,8 +109,8 @@ function rigRefreshSelection(rebuild=true) {
     const buttons = meshes.map((group,i) => {
       const li=document.createElement('li'), button=document.createElement('button'), detail=document.createElement('small');
       button.type='button';
-      button.textContent=group.name;
-      detail.textContent=`${group.indices.length/3} tris · ${nodes[group.node].name || `Node ${nodes[group.node].source}`}`;
+      setLocalizedText(button,group.name);
+      setLocalizedText(detail,message("ui.value1-tris-value2",{value1:group.indices.length/3,value2:(nodes[group.node].name || message("ui.node-source",{source:nodes[group.node].source}))}));
       button.append(detail);
       button.setAttribute('aria-pressed',String(i===selected));
       button.onclick=() => { rigUi.selected=i; rigRefreshSelection(false); };
@@ -118,7 +118,7 @@ function rigRefreshSelection(rebuild=true) {
       return li;
     });
     if (!buttons.length) {
-      const li=document.createElement('li'); li.textContent='No groups yet'; li.className='muted'; buttons.push(li);
+      const li=document.createElement('li'); setLocalizedText(li,message("ui.no-groups-yet")); li.className='muted'; buttons.push(li);
     }
     $('rig-groups').replaceChildren(...buttons);
   } else {
@@ -126,13 +126,13 @@ function rigRefreshSelection(rebuild=true) {
   }
   $('rig-assignment').hidden=!mesh;
   if (mesh) {
-    $('rig-selection').textContent=mesh.name;
+    setLocalizedText($('rig-selection'),mesh.name);
     $('rig-parent').replaceChildren(...nodes.map((node,i) => new Option(`${'\u00a0\u00a0'.repeat(Math.min(node.depth,10))}${node.name || 'Unnamed node'} · #${node.source}`, String(i))));
     $('rig-parent').value=String(mesh.node);
     $('rig-material').replaceChildren(...rigMaterialOptions(mesh.materialId));
     $('rig-material').value=mesh.materialId ? String(mesh.materialId) : '';
   }
-  if (rebuild) $('rig-move-node').replaceChildren(...nodes.slice(1).map((node,i)=>new Option(node.name || `Node #${node.source}`,String(i+1))));
+  if (rebuild) $('rig-move-node').replaceChildren(...nodes.slice(1).map((node,i)=>localizedOption(node.name || message("ui.node-source-2",{source:node.source}),String(i+1))));
   $('rig-move-nodes').disabled=nodes.length<2;
   $('rig-move-label').hidden=$('rig-move-nodes').disabled || !$('rig-move-nodes').checked;
   $('rig-move-node').value=String(rigUi.moveNode);
@@ -203,10 +203,10 @@ function rigInput(id, load) {
 rigInput('rig-model',async (file) => {
   const meshes=await importRigModel(file);
   rigUi.meshes=meshes; rigUi.selected=0; rigUi.filename=file.name; rigUi.modelFile=file;
-  $('rig-model-name').textContent=file.name;
+  setLocalizedText($('rig-model-name'),file.name);
   rigUi.viewport?.model(meshes);
   rigRefreshSelection();
-  rigStatus(`${meshes.length} polygon group${meshes.length===1 ? '' : 's'} loaded. Groups start at the root.`);
+  rigStatus(message(meshes.length===1 ? 'rig.groups-loaded-one' : 'rig.groups-loaded-many',{count:meshes.length}));
 });
 async function applyRigReference(file, source='') {
   const scene=await importRigReference(file);
@@ -219,12 +219,12 @@ async function applyRigReference(file, source='') {
   $('rig-view-up-label').hidden=false;
   rigUi.viewport?.reference(scene);
   for (const mesh of rigUi.meshes) mesh.node=0;
-  $('rig-reference-name').textContent=file.name;
+  setLocalizedText($('rig-reference-name'),file.name);
   $('rig-clear-reference').hidden=false;
   rigRefreshSelection();
-  const preview=wireframes.length ? 'Toggle Show reference mesh for alignment.' : 'No supported rigid geometry to show.';
-  const skipped=skippedShapes ? ` ${skippedShapes} reference shape${skippedShapes===1?' was':'s were'} skipped.` : '';
-  rigStatus(`${nodes.length} reference nodes loaded${source ? ` from ${source}` : ''}. ${preview}${skipped}`);
+  const preview=message(wireframes.length ? 'rig.reference-toggle' : 'rig.no-rigid-geometry');
+  const skipped=skippedShapes ? message(skippedShapes===1 ? 'rig.shape-skipped-one' : 'rig.shape-skipped-many',{count:skippedShapes}) : '';
+  rigStatus(message("ui.length-reference-nodes-loaded-value2-preview-skipped",{length:nodes.length,value2:(source ? message("ui.from-source",{source}) : ''),preview,skipped}));
 }
 rigInput('rig-reference',applyRigReference);
 $('rig-load-template').onclick=async()=>{
@@ -233,7 +233,7 @@ $('rig-load-template').onclick=async()=>{
   const firstPerson=$('rig-template-view').value==='first';
   rigUi.loading++;
   rigRefreshButtons();
-  rigStatus('Finding the template mesh…');
+  rigStatus(message("ui.finding-the-template-mesh"));
   try {
     const path=weaponReferencePath(ui.master,template,firstPerson);
     const asset=await loadTemplateNif(ui.gameData,path);
@@ -253,10 +253,10 @@ $('rig-clear-reference').onclick=() => {
   $('rig-view-up-label').hidden=true;
   rigUi.viewport?.reference(null);
   for (const mesh of rigUi.meshes) mesh.node=0;
-  $('rig-reference-name').textContent='Standalone root';
+  setLocalizedText($('rig-reference-name'),message("ui.standalone-root"));
   $('rig-clear-reference').hidden=true;
   rigRefreshSelection();
-  rigStatus('Reference cleared. Groups are attached to the standalone root.');
+  rigStatus(message("ui.reference-cleared-groups-are-attached-to-the"));
 };
 
 function rigExport(filename, placement, nodes, meshes) {
@@ -280,7 +280,7 @@ function rigOutput(side) {
     const file=exportMesh();
     if (!side) {
       presentDownload('rig-file',file,filename,rigStatus);
-      rigStatus('NIF ready. Check your browser’s downloads or use the link to download it again.');
+      rigStatus(message("ui.nif-ready-check-your-browser-s-downloads"));
       return;
     }
     const snapshot=captureRigState();
@@ -291,8 +291,8 @@ function rigOutput(side) {
     }
     updateMeshes(); updateSummary();
     $('rig-dialog').close();
-    status(side==='both' ? `${filename} added as both first-person and world meshes.`
-      : `${filename} added as the ${side==='first' ? 'first-person' : 'world'} mesh.`);
+    status(side==='both' ? message("ui.filename-added-as-both-first-person-and",{filename})
+      : message("ui.filename-added-as-the-value2-mesh",{filename,value2:(side==='first' ? message("ui.first-person-2") : message("ui.world"))}));
   } catch (error) { rigStatus(error.message,true); }
 }
 $('rig-download').onclick=() => rigOutput();

@@ -4,7 +4,7 @@ const worldSpawning={rows:[],master:null,index:null,traderId:null,traderSelectio
 
 function worldStatus(message,failed=false) {
   const status=$('world-status');
-  status.textContent=message;
+  setLocalizedText(status,message);
   status.dataset.error=String(failed);
 }
 
@@ -30,7 +30,7 @@ function renderWorldOptions() {
       .filter(list=>(source==='all' || list.loot) && matchesWorldSearch(list,query)).sort(compareWorldLists);
     const picker=$('world-list'), prior=picker.value;
     picker.replaceChildren(...(lists.length ? lists.map(list=>new Option(`${list.name} · ${hex(list.id)}`,list.id))
-      : [new Option(query ? 'No matching lists' : 'No lists available','')]));
+      : [localizedOption(query ? message("ui.no-matching-lists") : message("ui.no-lists-available"),'')]));
     if (lists.some(list=>String(list.id)===prior)) picker.value=prior;
     picker.disabled=!lists.length;
   }
@@ -49,8 +49,8 @@ function renderTraderPicker(index) {
   const selected=Number(picker.value) || worldSpawning.traderId;
   const options=matches.map(vendor=>new Option(
     duplicateNames.has(vendor.name) ? `${vendor.name} · ${hex(vendor.id)}` : vendor.name,vendor.id));
-  if (!matches.length) options.push(new Option(query ? 'No matching traders' : 'No traders available',''));
-  else if (query && !matches.some(vendor=>vendor.id===selected)) options.unshift(new Option('Choose a matching trader',''));
+  if (!matches.length) options.push(localizedOption(query ? message("ui.no-matching-traders") : message("ui.no-traders-available"),''));
+  else if (query && !matches.some(vendor=>vendor.id===selected)) options.unshift(localizedOption(message("ui.choose-a-matching-trader"),''));
   picker.replaceChildren(...options);
   if (matches.some(vendor=>vendor.id===selected)) picker.value=String(selected);
   picker.disabled=!matches.length;
@@ -74,10 +74,10 @@ function renderTraderLists(vendor) {
   const query=value('world-list-search');
   const visible=lists.filter(list=>matchesWorldSearch(list,query));
   const count=query ? `${visible.length} of ${lists.length}` : String(lists.length);
-  $('world-trader-lists-heading').textContent=vendor ? `Trader leveled lists (${count})` : 'Trader leveled lists';
+  setLocalizedText($('world-trader-lists-heading'),vendor ? message("ui.trader-leveled-lists-count",{count}) : message("ui.trader-leveled-lists"));
   $('world-trader-empty').hidden=!!visible.length;
-  $('world-trader-empty').textContent=!vendor ? 'Choose a trader to see their stock lists.'
-    : query ? 'No stock lists match this search.' : 'No leveled stock lists found for this trader.';
+  setLocalizedText($('world-trader-empty'),!vendor ? message("ui.choose-a-trader-to-see-their-stock")
+    : query ? message("ui.no-stock-lists-match-this-search") : message("ui.no-leveled-stock-lists-found-for-this"));
   for (const id of added) selected.delete(id);
   $('world-trader-choices').replaceChildren(...visible.map(list=>{
     const item=document.createElement('li'), label=document.createElement('label');
@@ -86,13 +86,13 @@ function renderTraderLists(vendor) {
     input.value=String(list.id);
     input.disabled=added.has(list.id);
     input.checked=selected.has(list.id);
-    title.textContent=`${list.name} · ${hex(list.id)}`;
+    setLocalizedText(title,`${list.name} · ${hex(list.id)}`);
     const uses=worldListUses(list,index,vendor.id);
-    note.textContent=[
+    setLocalizedText(note,[
       vendor.directLists.has(list.id) ? 'Direct stock' : 'Nested stock',
       uses.length ? `Also used by ${uses.join(', ')}` : '',
       input.disabled ? 'Already in preview' : '',
-    ].filter(Boolean).join(' · ');
+    ].filter(Boolean).join(' · '));
     input.onchange=()=>{
       if (input.checked) selected.add(list.id);
       else selected.delete(list.id);
@@ -110,14 +110,14 @@ function renderTraderLists(vendor) {
 function updateWorldAddButton() {
   const trader=value('world-source')==='trader', count=worldSpawning.traderSelection.size;
   const button=$('world-add');
-  button.textContent=trader ? (count===1 ? 'Add 1 list' : count ? `Add ${count} lists` : 'Add selected lists') : 'Add list';
+  setLocalizedText(button,trader ? (count===1 ? message("ui.add-1-list") : count ? message("ui.add-count-lists",{count}) : message("ui.add-selected-lists")) : message("ui.add-list"));
   button.disabled=worldSpawning.rows.length>=distributionLimit
     || (trader ? !count || !value('world-trader') : !$('world-list').value);
   const checkedVisible=$('world-trader-choices').querySelectorAll('input:checked').length;
   const hiddenSelection=$('world-trader-filter-selection');
   const hiddenCount=count-checkedVisible;
   hiddenSelection.hidden=!trader || !value('world-trader') || hiddenCount<=0;
-  hiddenSelection.textContent=hiddenSelection.hidden ? '' : `${hiddenCount} selected ${hiddenCount===1 ? 'list is' : 'lists are'} outside this search.`;
+  setLocalizedText(hiddenSelection,hiddenSelection.hidden ? '' : message("ui.hiddencount-selected-value2-outside-this-search",{hiddenCount,value2:(hiddenCount===1 ? message("ui.list-is") : message("ui.lists-are"))}));
 }
 
 function updateWorldAttachmentShortcut() {
@@ -129,7 +129,7 @@ function worldItemCheckboxes(row,listName,attachments) {
   const choices=document.createElement('fieldset'), legend=document.createElement('legend');
   choices.className='world-items';
   legend.className='sr-only';
-  legend.textContent=`Items for ${listName}`;
+  setLocalizedText(legend,message("ui.items-for-listname",{listName}));
   choices.append(legend);
   function checkbox(text,id,disabled=false) {
     const label=document.createElement('label'), input=document.createElement('input');
@@ -137,18 +137,20 @@ function worldItemCheckboxes(row,listName,attachments) {
     input.disabled=disabled;
     input.dataset.item=String(id);
     label.className='check-row';
-    label.append(input,text);
+    const caption=document.createElement('span');
+    setLocalizedText(caption,text);
+    label.append(input,caption);
     choices.append(label);
     return input;
   }
-  const all=checkbox('All','all');
-  const inputs=new Map([[0,checkbox('Main Weapon',0)]]);
+  const all=checkbox(message('world.all'),'all');
+  const inputs=new Map([[0,checkbox(message('world.main-weapon'),0)]]);
   for (let i=1;i<=3;i++) {
     const mod=attachments.get(i);
-    inputs.set(i,checkbox(`Attachment ${i}${mod?.name ? ` · ${mod.name}` : ''}`,i,!mod));
+    inputs.set(i,checkbox(message('world.attachment',{number:i,name:mod?.name ? message('world.named-attachment',{name:mod.name}) : ''}),i,!mod));
   }
   for (const [index,round] of ammoUi.custom.rounds.entries()) {
-    inputs.set(round.id,checkbox(`Ammo · ${ammoRoundLabel(round,index)}`,round.id));
+    inputs.set(round.id,checkbox(message('world.ammo',{name:ammoRoundLabel(round,index)}),round.id));
   }
   const update=()=>{
     for (const [id,input] of inputs) input.checked=!input.disabled && row.items.includes(id);
@@ -173,11 +175,11 @@ function renderWorldRows() {
   const rows=worldSpawning.rows.map((row,i)=>{
     const list=index?.lists.get(row.list);
     const item=document.createElement('li'), title=document.createElement('strong'), note=document.createElement('p');
-    title.textContent=list ? `${list.name} · ${hex(list.id)}` : hex(row.list);
+    setLocalizedText(title,list ? `${list.name} · ${hex(list.id)}` : hex(row.list));
     note.className='hint';
     const uses=worldListUses(list,index);
     const rule=list && ((list.flags & 4) ? 'All eligible entries' : (list.flags & 1) ? 'Random eligible entry' : 'Highest eligible level');
-    note.textContent=[uses.join(', '),rule].filter(Boolean).join(' · ');
+    setLocalizedText(note,[uses.join(', '),rule].filter(Boolean).join(' · '));
     const fields=document.createElement('div');
     fields.className='world-row-fields';
     for (const [key,label,max] of [['level','Minimum level',65535],['count','Quantity',65535],['chance','Chance if selected (%)',100]]) {
@@ -194,8 +196,8 @@ function renderWorldRows() {
     const remove=document.createElement('button');
     remove.type='button';
     remove.className='quiet';
-    remove.textContent='Remove';
-    remove.setAttribute('aria-label',`Remove entry ${i+1} for ${title.textContent}`);
+    setLocalizedText(remove,message("ui.remove"));
+    setLocalizedContent(remove,"aria-label",message("ui.remove-entry-value1-for-textcontent",{value1:i+1,textContent:title.textContent}));
     remove.onclick=()=>{
       worldSpawning.rows.splice(i,1);
       renderWorldRows();
@@ -207,7 +209,7 @@ function renderWorldRows() {
   if (!rows.length) {
     const empty=document.createElement('li');
     empty.className='muted';
-    empty.textContent='No distribution entries selected.';
+    setLocalizedText(empty,message("ui.no-distribution-entries-selected"));
     rows.push(empty);
   }
   $('world-rows').replaceChildren(...rows);
@@ -218,7 +220,7 @@ async function refreshWorldSpawning() {
   const master=ui.master;
   if (mode()!=='esp' || !master) {
     $('world-inputs').disabled=true;
-    worldStatus(mode()!=='esp' ? 'Choose Full weapon mod to export distribution.' : 'Load FalloutNV.esm in Setup to find loot lists and traders.');
+    worldStatus(mode()!=='esp' ? message("ui.choose-full-weapon-mod-to-export-distribution") : message("ui.load-falloutnv-esm-in-setup-to-find"));
     return;
   }
   if (worldSpawning.master===master && worldSpawning.index) {
@@ -228,7 +230,7 @@ async function refreshWorldSpawning() {
     return;
   }
   $('world-inputs').disabled=true;
-  worldStatus('Finding loot lists and trader stock…');
+  worldStatus(message("ui.finding-loot-lists-and-trader-stock"));
   try {
     const index=await master.distribution();
     if (master!==ui.master || mode()!=='esp') return;
@@ -248,7 +250,7 @@ $('world-add').onclick=()=>{
   const lists=trader ? [...worldSpawning.traderSelection] : [Number(value('world-list'))].filter(Boolean);
   if (!lists.length) return;
   if (worldSpawning.rows.length+lists.length>distributionLimit) {
-    worldStatus(`The preview can hold ${distributionLimit} rows. Select fewer lists or remove some existing rows.`,true);
+    worldStatus(message("ui.the-preview-can-hold-distributionlimit-rows-select",{distributionLimit}),true);
     return;
   }
   for (const list of lists) worldSpawning.rows.push({list,level:1,count:1,chance:100,items:[0]});
@@ -259,7 +261,7 @@ $('world-add').onclick=()=>{
 $('world-use-template').onclick=()=>{
   const rows=templateDistribution(worldSpawning.index,Number.parseInt(ui.template,16));
   if (!rows.length) {
-    worldStatus('The template weapon has no direct entries in the indexed loot or trader lists.');
+    worldStatus(message("ui.the-template-weapon-has-no-direct-entries"));
     return;
   }
   let added=0;
@@ -277,7 +279,7 @@ $('world-use-template').onclick=()=>{
     added++;
   }
   renderWorldRows();
-  worldStatus(added ? `Added ${added} template distribution ${added===1 ? 'entry' : 'entries'}.` : 'Matching entries are already selected or the list is full.');
+  worldStatus(added ? message("ui.added-added-template-distribution-value2",{added,value2:(added===1 ? message("ui.entry") : message("ui.entries"))}) : message("ui.matching-entries-are-already-selected-or-the"));
 };
 $('world-use-attachments').onclick=()=>{
   const attachments=enabledGunMods().map(mod=>mod.index+1);
@@ -285,5 +287,5 @@ $('world-use-attachments').onclick=()=>{
     if (row.items.includes(0)) row.items=[...new Set([...row.items,...attachments])];
   }
   renderWorldRows();
-  worldStatus('Enabled attachments selected on the main weapon’s lists.');
+  worldStatus(message("ui.enabled-attachments-selected-on-the-main-weapon"));
 };

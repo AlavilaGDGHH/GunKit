@@ -70,6 +70,8 @@
     projectLibrary:()=>call('projectLibrary'),
     resetProject:()=>call('resetProject'),
     rememberGame:source=>call('rememberGame',source),
+    loadLanguages:()=>call('loadLanguages'),
+    saveLanguages:content=>call('saveLanguages',content),
     openAsset:key=>read('beginReadAsset',key),
     finishOpen:useSelectedFile=>call('finishOpen',useSelectedFile),
     pickGame:folder=>call('pickGame',folder),
@@ -121,6 +123,10 @@
       }
       input.files=picked.files;
     } catch (error) {
+      if (input.id==='language-import') {
+        setLocalizedText(document.getElementById('language-status'),message('language.import-failed'));
+        return;
+      }
       const tell=input.closest('#gun-mod-dialog') ? gunModStatus : input.closest('#rig-dialog') ? rigStatus
         : input.closest('#textures') ? textureStatus : status;
       tell(error.message || String(error),true);

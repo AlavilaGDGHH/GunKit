@@ -11,12 +11,18 @@ Download and extract the Windows ZIP, then run `GunKit.exe`. GunKit uses the Mic
 
 Use **Open project** to resume an existing `gunkit-project.json` project. Keep the project's `assets/` folder beside its JSON. In **Setup**, select your local New Vegas Data folder to use weapon templates and game assets.
 
+## Interface languages
+
+Open **Language** next to **Credits** and choose **Import translation…**. The Windows ZIP includes a Spanish example at `Translations/GunKit-es.json`. GunKit remembers the language across launches.
+
+To make your own pack, use **Download English template** in the Language dialog. Set `locale` to a language code such as `es` or `pt-BR`, set `name` to the language's display name, and edit the values in `messages`. Keep message IDs and placeholders such as `{filename}` intact. Use `"direction": "rtl"` for right-to-left languages. Missing or incompatible entries use English.
+
 ## Build from source
 
 The source is in `weapon-workbench/`. Build the Windows x64 ZIP with Python 3 and Go 1.25 or later.
 
 ```sh
-python3 weapon-workbench/webview2/build_windows.py GunKit-RV.1.1-Windows-x64.zip
+python3 weapon-workbench/webview2/build_windows.py GunKit-RV.1.2-Windows-x64.zip
 ```
 
 The build embeds the editor and the compiled Code Mod components checked into `weapon-workbench/codemod/`. To rebuild those components from Rust source, install the `wasm32-wasip2` target and run the component build before packaging.

@@ -113,7 +113,7 @@ async function prepareWeaponSoundExport(project,master) {
 
 function weaponSoundLabel(value) {
   if (value instanceof File) return value.name;
-  return value ? ui.master?.sounds.get(value)?.name ?? hex(value) : 'No sound';
+  return value ? ui.master?.sounds.get(value)?.name ?? hex(value) : message('ui.no-sound');
 }
 
 function normalizedWeaponSoundPath(raw) {
@@ -164,7 +164,7 @@ function stopWeaponSound() {
 async function playWeaponSound(selected,statusId) {
   stopWeaponSound();
   const revision=weaponSoundUi.revision, status=$(statusId);
-  status.textContent='Loading sound…';
+  setLocalizedText(status,message("ui.loading-sound"));
   try {
     // The desktop WebView hosts the page with NavigateToString. Decode bytes
     // directly so playback also works on that page's opaque origin.
@@ -191,11 +191,11 @@ async function playWeaponSound(selected,statusId) {
     };
     preview.start();
     weaponSoundUi.preview=preview;
-    status.textContent=`Playing ${file.name}`;
+    setLocalizedText(status,message("ui.playing-name",{name:file.name}));
   } catch (error) {
     if (revision!==weaponSoundUi.revision) return;
     stopWeaponSound();
-    status.textContent=error.message;
+    setLocalizedText(status,error.message);
   }
 }
 
@@ -205,10 +205,10 @@ function renderSoundPicker(prefix,key,template) {
   const sounds=[...(ui.master?.sounds.values() ?? [])].filter(sound=>sound.id===selected
     || !filter || `${sound.name} ${hex(sound.id)} ${sound.path}`.toLowerCase().includes(filter));
   sounds.sort((a,b)=>a.name.localeCompare(b.name) || a.id-b.id);
-  const options=[new Option(`Inherit · ${weaponSoundLabel(inherited)}`,''),new Option('No sound','0'),
+  const options=[localizedOption(message("ui.inherit-value1-2",{value1:weaponSoundLabel(inherited)}),''),localizedOption(message("ui.no-sound"),'0'),
     ...sounds.map(sound=>new Option(`${sound.name} · ${hex(sound.id)}`,sound.id))];
-  if (selected instanceof File) options.push(new Option(`Custom · ${selected.name}`,'custom'));
-  else if (selected && !ui.master?.sounds.has(selected)) options.push(new Option(`Unavailable · ${hex(selected)}`,selected));
+  if (selected instanceof File) options.push(localizedOption(message("ui.custom-name",{name:selected.name}),'custom'));
+  else if (selected && !ui.master?.sounds.has(selected)) options.push(localizedOption(message("ui.unavailable-value1",{value1:hex(selected)}),selected));
   select.replaceChildren(...options);
   select.value=selected instanceof File ? 'custom' : String(selected ?? '');
   $(`${prefix}-play`).disabled=!effectiveWeaponSound(key,template);
@@ -219,13 +219,13 @@ function renderWeaponSounds() {
   const template=ui.master?.weapons.get(Number.parseInt(ui.template,16));
   const active=mode()==='esp';
   $('weapon-sound-controls').disabled=!active;
-  $('weapon-sound-hint').textContent=active ? 'Reload sounds are triggered by the animation’s sound keys.'
-    : 'Choose Full weapon mod to export weapon sounds.';
+  setLocalizedText($('weapon-sound-hint'),active ? message("ui.reload-sounds-are-triggered-by-the-animation")
+    : message("ui.choose-full-weapon-mod-to-export-weapon"));
   if (!$('weapon-sounds').hidden) {
     const slotPicker=$('weapon-sound-slot');
     slotPicker.replaceChildren(...weaponSoundSlots.map(slot=>{
-      const [key,label]=slot;
-      return new Option(`${label} · ${weaponSoundLabel(effectiveWeaponSound(key,template))}`,key);
+      const [key]=slot;
+      return localizedOption(message('sound.slot-option',{slot:message(`sound.slot.${key}`),sound:weaponSoundLabel(effectiveWeaponSound(key,template))}),key);
     }));
     slotPicker.value=weaponSoundUi.clip;
     renderSoundPicker('weapon-sound',weaponSoundUi.clip,template);
@@ -236,12 +236,13 @@ function renderWeaponSounds() {
   const own=effectiveWeaponSound('suppressed-2d',template), near=effectiveWeaponSound('suppressed-3d',template);
   const regular=effectiveWeaponSound('fire-2d',template) || effectiveWeaponSound('fire-3d',template);
   const fallback=own || near;
-  let message=fallback ? `With a suppressor installed, the player’s shot uses ${weaponSoundLabel(fallback)}.`
-    : `No suppressed firing sound is set. First-person fire uses the regular sound (${weaponSoundLabel(regular)}).`;
   const loop=effectiveWeaponSound('fire-loop',template);
-  if (loop) message+=` The separate firing loop (${weaponSoundLabel(loop)}) still plays.`;
-  $('weapon-sound-suppressed-summary').textContent=message;
-  $('gun-mod-sound-summary').textContent=message;
+  const summary=message(fallback ? 'sound.suppressed-active' : 'sound.suppressed-fallback',{
+    sound:weaponSoundLabel(fallback || regular),
+    loop:loop ? message('sound.loop-continues',{sound:weaponSoundLabel(loop)}) : '',
+  });
+  setLocalizedText($('weapon-sound-suppressed-summary'),summary);
+  setLocalizedText($('gun-mod-sound-summary'),summary);
 }
 
 function initializeWeaponSounds() {
@@ -249,7 +250,7 @@ function initializeWeaponSounds() {
   setupWeaponSoundPicker('gun-mod-sound',()=> 'suppressed-2d');
   $('weapon-sound-slot').onchange=event=>{
     stopWeaponSound();
-    $('weapon-sound-status').textContent='';
+    setLocalizedText($('weapon-sound-status'),'');
     $('weapon-sound-search').value='';
     weaponSoundUi.clip=event.target.value;
     renderWeaponSounds();
@@ -261,7 +262,7 @@ function initializeWeaponSounds() {
 }
 
 function setupWeaponSoundPicker(prefix,currentKey) {
-  const tell=message=>{ $(`${prefix}-status`).textContent=message; };
+  const tell=message=>{ setLocalizedText($(`${prefix}-status`),message); };
   const refresh=()=>{
     stopWeaponSound();
     tell('');

@@ -149,9 +149,9 @@ function renderDps() {
   $('dps-view-label').hidden=!usesSemiAutoClip(weapon);
   const cadence=weapon && dpsCadence(weapon,project,value('dps-view'));
   const card=weapon && dpsCard(weapon,preview,master,cadence.rate);
-  $('weapon-dps').textContent=dpsText(card?.dps);
-  $('weapon-dps-note').textContent=cadence ? `${cadence.source} No perks, installed attachments, or reload time.`
-    : 'Load FalloutNV.esm and choose a weapon template to calculate DPS.';
+  setLocalizedText($('weapon-dps'),dpsText(card?.dps));
+  setLocalizedText($('weapon-dps-note'),cadence ? message("ui.source-no-perks-installed-attachments-or-reload",{source:cadence.source})
+    : message("ui.load-falloutnv-esm-and-choose-a-weapon"));
 
   const round=project.mode==='esp' && project.customAmmo.rounds.find(round=>round.id===ammoUi.selected);
   const source=round && master?.ammunition.get(round.source);
@@ -162,6 +162,6 @@ function renderDps() {
     const data=recordField(source?.fields ?? [],'DAT2');
     const count=data?.length>=4 ? view(data).getUint32(0,true) : 0;
     const ammoDps=card && source ? dpsAmmo(weapon,card,Math.max(1,count || weapon.projectiles),effects,master) : NaN;
-    $('ammo-dps').textContent=dpsText(ammoDps);
+    setLocalizedText($('ammo-dps'),dpsText(ammoDps));
   }
 }

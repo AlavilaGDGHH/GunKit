@@ -9,7 +9,7 @@ const mode = () => document.querySelector('input[name=mode]:checked').value;
 const fileOptions = ['game-data-folder', 'master-file', 'third-file', 'first-file', 'texture-files', 'fp-clips', 'tp-clips', 'gun-mod-model', 'gun-mod-overlay', 'weapon-sound-import', 'gun-mod-sound-import'];
 
 function status(message, failed = false) {
-  $('status').textContent = message;
+  setLocalizedText($('status'),message);
   $('status').dataset.error = String(failed);
 }
 
@@ -33,23 +33,23 @@ function inputProject() {
 function updateSummary() {
   const project = inputProject();
   const plugin = project.mode === 'esp';
-  $('summary-name').textContent = project.name || 'Unnamed weapon';
-  $('summary-id').textContent = project.id || 'No mod ID';
-  $('summary-mode').textContent = plugin ? 'ESP + Code Mod' : 'Luau prototype';
-  $('summary-stats').textContent = Object.values(project.stats).filter(Boolean).length + Number(Boolean(project.ammo) || (plugin && project.customAmmo.rounds.length>0)) + [project.automatic,project.ignoreResistance].filter(Boolean).length + Object.keys(project.weaponFlags).length;
-  $('summary-meshes').textContent = plugin ? Number(Boolean(ui.third)) + Number(Boolean(ui.first)) : '0';
-  $('summary-clips').textContent = plugin ? ui.fp.length + ui.tp.length : '0';
-  $('readiness').textContent = plugin ? (ui.master ? 'Exports separate mod and Code Mod folders' : 'Requires the base game master') : 'Exports a Luau package with a test command';
+  setLocalizedText($('summary-name'),project.name || message("ui.unnamed-weapon"));
+  setLocalizedText($('summary-id'),project.id || message("ui.no-mod-id"));
+  setLocalizedText($('summary-mode'),plugin ? message("ui.esp-code-mod") : message("ui.luau-prototype"));
+  setLocalizedText($('summary-stats'),Object.values(project.stats).filter(Boolean).length + Number(Boolean(project.ammo) || (plugin && project.customAmmo.rounds.length>0)) + [project.automatic,project.ignoreResistance].filter(Boolean).length + Object.keys(project.weaponFlags).length);
+  setLocalizedText($('summary-meshes'),plugin ? Number(Boolean(ui.third)) + Number(Boolean(ui.first)) : '0');
+  setLocalizedText($('summary-clips'),plugin ? ui.fp.length + ui.tp.length : '0');
+  setLocalizedText($('readiness'),plugin ? (ui.master ? message("ui.exports-separate-mod-and-code-mod-folders") : message("ui.requires-the-base-game-master")) : message("ui.exports-a-luau-package-with-a-test"));
   if (!$('spawn-commands').hidden) renderSpawnCommands();
 }
 
 function selectTemplate() {
   const picker = $('template-select');
-  picker.replaceChildren(new Option('Load the master to choose a weapon', ''));
+  picker.replaceChildren(localizedOption(message("ui.load-the-master-to-choose-a-weapon"),''));
   picker.disabled = !ui.master;
   if (!ui.master) { refreshTemplateUnpack(); return; }
   const sorted = [...ui.master.weapons.values()].sort((a, b) => a.name.localeCompare(b.name) || a.editor.localeCompare(b.editor));
-  picker.replaceChildren(new Option('Select a weapon', ''), ...sorted.map((weapon) => new Option(`${weapon.name} · ${weapon.editor} · ${hex(weapon.id)}`, hex(weapon.id, 1))));
+  picker.replaceChildren(localizedOption(message("ui.select-a-weapon"),''), ...sorted.map((weapon) => new Option(`${weapon.name} · ${weapon.editor} · ${hex(weapon.id)}`, hex(weapon.id, 1))));
   const selected = Number.parseInt(ui.template, 16);
   picker.value = ui.master.weapons.has(selected) ? hex(selected, 1) : '';
   refreshTemplateUnpack();
@@ -70,13 +70,14 @@ function updateStats() {
     const title = document.createElement('div');
     title.className = 'stat-top';
     const label = document.createElement('label');
-    label.textContent = spec.label;
+    setLocalizedText(label,message(`stats.${key}.label`));
     label.htmlFor = `stat-${key}`;
     const remove = document.createElement('button');
     remove.className = 'remove-stat';
-    remove.textContent = defaults.includes(key) ? 'Reset' : 'Remove';
+    const action=message(defaults.includes(key) ? 'ui.reset' : 'ui.remove');
+    setLocalizedText(remove,action);
     remove.hidden=defaults.includes(key) && !current;
-    remove.setAttribute('aria-label', `${remove.textContent} ${spec.label}`);
+    setLocalizedContent(remove,'aria-label',message('stats.action-for-field',{action,field:message(`stats.${key}.label`)}));
     remove.onclick = () => {
       delete ui.stats[key];
       updateStats();
@@ -89,7 +90,7 @@ function updateStats() {
     input.type = 'number';
     input.step = spec.type === 'Float32' || (!plugin && key === 'damage') ? 'any' : '1';
     const inherited = plugin ? inheritedStat(template, key) : undefined;
-    input.placeholder = inherited === undefined || !plugin ? 'Inherit' : `Inherit (${inherited})`;
+    setLocalizedContent(input,"placeholder",inherited === undefined || !plugin ? message("ui.inherit") : message("ui.inherit-inherited",{inherited}));
     input.value = current || (inherited ?? '');
     input.dataset.inherited=String(!current && inherited!==undefined);
     input.oninput = () => {
@@ -109,7 +110,7 @@ function updateStats() {
     if (spec.hint) {
       const hint=document.createElement('small');
       hint.id=`${input.id}-hint`;
-      hint.textContent=spec.hint;
+      setLocalizedText(hint,message(`stats.${key}.hint`));
       input.setAttribute('aria-describedby',hint.id);
       wrapper.append(hint);
     }
@@ -117,23 +118,23 @@ function updateStats() {
   }
   const options = Object.entries(stats).filter(([key, spec]) => !visible.has(key) && (plugin || !spec.plugin));
   const select = $('stat-picker');
-  select.replaceChildren(...options.map(([key, spec]) => new Option(spec.label, key)));
-  if (!options.length) select.add(new Option('All available fields are shown', ''));
+  select.replaceChildren(...options.map(([key]) => localizedOption(message(`stats.${key}.label`),key)));
+  if (!options.length) select.add(localizedOption(message("ui.all-available-fields-are-shown"),''));
   select.disabled = $('add-stat').disabled = !options.length;
   renderAmmoSettings();
   const dnam=template && recordField(template.fields,'DNAM');
-  $('automatic').options[0].textContent=dnam ? `Inherit (${dnam[12]&2 ? 'automatic' : 'non-automatic'})` : 'Inherit';
-  $('ignore-resistance').options[0].textContent=dnam ? `Inherit (${weaponIgnoresArmor(dnam) ? 'on' : 'off'})` : 'Inherit';
+  setLocalizedText($('automatic').options[0],dnam ? message("ui.inherit-value1",{value1:(dnam[12]&2 ? message("ui.automatic-2") : message("ui.non-automatic-2"))}) : message("ui.inherit"));
+  setLocalizedText($('ignore-resistance').options[0],dnam ? message("ui.inherit-value1",{value1:(weaponIgnoresArmor(dnam) ? message("ui.on-2") : message("ui.off-2"))}) : message("ui.inherit"));
   for (const {id,offset,mask} of weaponFlagSpecs) {
     const flags=dnam && (offset===12 ? dnam[offset] : view(dnam).getUint32(offset,true));
-    $(`flag-${id}`).options[0].textContent=dnam ? `Inherit (${flags&mask ? 'on' : 'off'})` : 'Inherit';
+    setLocalizedText($(`flag-${id}`).options[0],dnam ? message("ui.inherit-value1",{value1:(flags&mask ? message("ui.on-2") : message("ui.off-2"))}) : message("ui.inherit"));
   }
 }
 
 function updateMeshes() {
-  $('third-name').textContent = ui.third?.name || 'Inherit template mesh';
-  $('first-name').textContent = ui.first?.name || (ui.third ? 'Use the world mesh' : 'Inherit template mesh');
-  $('texture-name').textContent = ui.textures.length ? `${ui.textures.length} DDS file${ui.textures.length === 1 ? '' : 's'} selected` : 'Use the paths referenced by your NIF.';
+  setLocalizedText($('third-name'),ui.third?.name || message("ui.inherit-template-mesh"));
+  setLocalizedText($('first-name'),ui.first?.name || (ui.third ? message("ui.use-the-world-mesh") : message("ui.inherit-template-mesh")));
+  setLocalizedText($('texture-name'),ui.textures.length ? message(ui.textures.length===1 ? 'ui.dds-selected-one' : 'ui.dds-selected-many',{count:ui.textures.length}) : message("ui.use-the-paths-referenced-by-your-nif"));
   $('clear-third').hidden = !ui.third;
   $('clear-first').hidden = !ui.first;
   $('clear-textures').hidden = !ui.textures.length;
@@ -150,21 +151,21 @@ $('collision-generate').onclick=async()=>{
   const selected=ui.third, setting=value('collision-mode');
   const feedback=$('collision-status');
   feedback.dataset.error='false';
-  feedback.textContent='Generating collision…';
+  setLocalizedText(feedback,message("ui.generating-collision"));
   feedback.hidden=false;
   try {
     const file=ui.rigExports.third?.() ?? selected;
     const result=await addDroppedCollision(file,setting);
     if (ui.third!==selected || value('collision-mode')!==setting) return;
-    feedback.textContent={
-      hull:'Fitted convex hull ready for export.',
-      box:setting==='hull'?'The mesh could not form a 3D hull. A padded box is ready for export.':'Bounding box ready for export.',
-      original:'The world NIF already has collision. GunKit will preserve it.',
-    }[result.kind];
+    setLocalizedText(feedback,{
+      hull:message('ui.collision-hull-ready'),
+      box:message(setting==='hull' ? 'ui.collision-box-fallback' : 'ui.collision-box-ready'),
+      original:message('ui.collision-original'),
+    }[result.kind]);
   } catch (error) {
     if (ui.third!==selected || value('collision-mode')!==setting) return;
     feedback.dataset.error='true';
-    feedback.textContent=error.message;
+    setLocalizedText(feedback,error.message);
   }
 };
 
@@ -174,9 +175,9 @@ function updateClips(pov) {
   ui[pov].forEach((clip, i) => {
     const item = document.createElement('li');
     const label = document.createElement('label');
-    label.textContent = clip.file.name;
+    setLocalizedText(label,clip.file.name);
     const input = document.createElement('input');
-    input.setAttribute('aria-label', `Output name for ${clip.file.name}`);
+    setLocalizedContent(input,"aria-label",message("ui.output-name-for-name",{name:clip.file.name}));
     input.value = clip.name;
     input.maxLength = 120;
     input.spellcheck = false;
@@ -184,8 +185,8 @@ function updateClips(pov) {
     label.append(input);
     const remove = document.createElement('button');
     remove.className = 'quiet';
-    remove.textContent = 'Remove';
-    remove.setAttribute('aria-label', `Remove ${clip.file.name}`);
+    setLocalizedText(remove,message("ui.remove"));
+    setLocalizedContent(remove,"aria-label",message("ui.remove-name",{name:clip.file.name}));
     remove.onclick = () => { ui[pov].splice(i, 1); updateClips(pov); updateSummary(); $(`${pov}-clips`).focus(); };
     item.append(label, remove);
     list.append(item);
@@ -202,9 +203,9 @@ function updateMode() {
   $('weapon-flags').hidden = !full;
   $('mod-version-label').hidden = !full;
   for (const key of ['mesh-inputs', 'animation-inputs', 'gun-mod-inputs']) $(key).disabled = !full;
-  for (const message of document.querySelectorAll('[data-availability]')) {
-    if (!message.dataset.full) message.dataset.full = message.textContent;
-    message.textContent = full ? message.dataset.full : 'Select Full weapon mod in Setup to export these assets.';
+  for (const hint of document.querySelectorAll('[data-availability]')) {
+    hint.dataset.full ??= hint.dataset.l10n;
+    setLocalizedText(hint,message(full ? hint.dataset.full : 'ui.select-full-weapon-mod-in-setup-to'));
   }
   updateStats();
   updateSummary();
@@ -229,10 +230,10 @@ function chooseTab(tab, focus = false) {
 function renderSpawnCommands() {
   const project=inputProject();
   const list=$('spawn-command-list'), feedback=$('spawn-command-status');
-  feedback.textContent='';
+  setLocalizedText(feedback,'');
   if (!validModId(project.id)) {
     list.replaceChildren();
-    feedback.textContent='Enter a valid Mod ID in Setup to generate the commands.';
+    setLocalizedText(feedback,message("ui.enter-a-valid-mod-id-in-setup"));
     return;
   }
   const slots=project.mode==='esp' ? enabledGunMods() : [];
@@ -245,8 +246,8 @@ function renderSpawnCommands() {
     label.append(count>1 ? `${name} · ${count} rounds` : name,input);
     copy.type='button';
     copy.className='quiet';
-    copy.textContent='Copy';
-    copy.setAttribute('aria-label',`Copy command for ${name}`);
+    setLocalizedText(copy,message("ui.copy"));
+    setLocalizedContent(copy,"aria-label",message("ui.copy-command-for-name",{name}));
     copy.onclick=async()=>{
       try {
         await navigator.clipboard.writeText(command);
@@ -254,12 +255,12 @@ function renderSpawnCommands() {
         input.focus();
         input.select();
         if (!document.execCommand('copy')) {
-          feedback.textContent='Press Ctrl+C to copy the selected command.';
+          setLocalizedText(feedback,message("ui.press-ctrl-c-to-copy-the-selected"));
           return;
         }
         copy.focus();
       }
-      feedback.textContent=`Copied ${command}.`;
+      setLocalizedText(feedback,message("ui.copied-command",{command}));
     };
     row.append(label,copy);
     return row;
@@ -301,7 +302,7 @@ function onFiles(id, callback) {
 }
 
 async function loadWeaponMaster(file, gameData = null) {
-  $('master-status').textContent = 'Reading the master…';
+  setLocalizedText($('master-status'),message("ui.reading-the-master"));
   $('master-file').disabled = $('game-data-folder').disabled = true;
   try {
     const master = await readMaster(file);
@@ -310,13 +311,13 @@ async function loadWeaponMaster(file, gameData = null) {
     ui.gameSource = window.gunKitDesktop?.filePath && file instanceof File
       ? { master: window.gunKitDesktop.filePath(file), folder: Boolean(gameData) } : null;
     if (ui.gameSource?.master) await window.gunKitDesktop.rememberGame?.(ui.gameSource).catch(()=>{});
-    $('master-status').textContent = `${master.weapons.size} playable weapon templates found${gameData ? ' · Data folder selected' : ''}`;
+    setLocalizedText($('master-status'),message("ui.size-playable-weapon-templates-found-value2",{size:master.weapons.size,value2:(gameData ? message("ui.data-folder-selected") : '')}));
     selectTemplate();
     updateStats();
     updateSummary();
     status('');
   } catch (error) {
-    $('master-status').textContent = ui.master ? 'Previous master still loaded' : 'No master loaded';
+    setLocalizedText($('master-status'),ui.master ? message("ui.previous-master-still-loaded") : message("ui.no-master-loaded"));
     throw error;
   } finally {
     $('master-file').disabled = $('game-data-folder').disabled = false;
@@ -340,16 +341,18 @@ $('add-stat').onclick = () => {
   $(`stat-${key}`).focus();
 };
 for (const id of ['name', 'mod-id', 'automatic', 'ignore-resistance']) $(id).addEventListener('input', updateSummary);
-for (const {id,label,help} of weaponFlagSpecs) {
+for (const {id} of weaponFlagSpecs) {
   const wrapper=document.createElement('div'), field=document.createElement('label');
   const select=document.createElement('select'), hint=document.createElement('small');
   select.id=`flag-${id}`;
   hint.id=`${select.id}-help`;
-  hint.textContent=help;
+  setLocalizedText(hint,message(`flags.${id}.help`));
   select.setAttribute('aria-describedby',hint.id);
-  select.append(new Option('Inherit',''),new Option('On','yes'),new Option('Off','no'));
+  select.append(localizedOption(message("ui.inherit"),''),localizedOption(message("ui.on"),'yes'),localizedOption(message("ui.off"),'no'));
   select.addEventListener('input',updateSummary);
-  field.append(label,select);
+  const caption=document.createElement('span');
+  setLocalizedText(caption,message(`flags.${id}.label`));
+  field.append(caption,select);
   wrapper.append(field,hint);
   $('weapon-flag-controls').append(wrapper);
 }
@@ -478,7 +481,7 @@ function presentDownload(id, blob, filename, notify, auto = true) {
   const previousUrl = row.hidden ? null : link.href;
   link.href = URL.createObjectURL(blob);
   link.download = filename;
-  row.querySelector('code').textContent = filename;
+  setLocalizedText(row.querySelector('code'),filename);
   row.hidden = false;
   // Keep the link available for the lifetime of this export, including when the
   // browser blocks a download that started outside the original click handler.
@@ -493,11 +496,11 @@ function presentDownload(id, blob, filename, notify, auto = true) {
       let started=false;
       try {
         started=await host.beginExport(filename,blob.size);
-        if (!started) { notify('Save canceled. Use the download link to try again.'); return; }
+        if (!started) { notify(message("ui.save-canceled-use-the-download-link-to")); return; }
         const chunk=16*1024*1024;
         for (let at=0;at<blob.size;at+=chunk) await host.writeExport(await blob.slice(at,at+chunk).arrayBuffer());
         const destination=await host.finishExport(true);
-        notify(`Saved ${destination}.`);
+        notify(message("ui.saved-destination",{destination}));
       } catch (error) {
         if (started) await host.finishExport(false).catch(()=>{});
         notify(error.message,true);
@@ -520,9 +523,9 @@ function presentDownload(id, blob, filename, notify, auto = true) {
         await output.abort().catch(() => {});
         throw error;
       }
-      notify(`Saved ${handle.name || filename} to your chosen location.`);
+      notify(message("ui.saved-value1-to-your-chosen-location",{value1:handle.name || filename}));
     } catch (error) {
-      if (error.name !== 'AbortError') notify('Could not open or write to the chosen location. Use the download link to try again.', true);
+      if (error.name !== 'AbortError') notify(message("ui.could-not-open-or-write-to-the"), true);
     } finally {
       save.disabled = false;
     }
@@ -590,7 +593,7 @@ $('export').onclick = async () => {
       fp:ui.fp.map(clip=>({...clip})),tp:ui.tp.map(clip=>({...clip})),
       collisionMode:value('collision-mode'),
     } : null;
-    status('Preparing mod package…');
+    status(message("ui.preparing-mod-package"));
     if (assets) assets.sounds=await prepareWeaponSoundExport(project,assets.master);
     const upgrades=await prepareGunModExport(project,assets);
     if (assets?.third) {
@@ -600,8 +603,8 @@ $('export').onclick = async () => {
     const entries=packageEntries(project,assets,upgrades,distribution);
     const filename = `${project.id}-nvforever.zip`;
     presentDownload('mod-file', await archive(entries), filename, status);
-    status(window.gunKitDesktop ? `ZIP ready to save. Test command: ${codeFiles(project).command}`
-      : `ZIP ready. Check your browser’s downloads or use Download ZIP above. Test command: ${codeFiles(project).command}`);
+    status(window.gunKitDesktop ? message("ui.zip-ready-to-save-test-command-command",{command:codeFiles(project).command})
+      : message("ui.zip-ready-check-your-browser-s-downloads",{command:codeFiles(project).command}));
   } catch (error) {
     status(error.message, true);
   } finally {

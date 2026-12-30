@@ -24,7 +24,7 @@ func (s *storage) pickImports(request importRequest) ([]*gameFile, error) {
 	if !ok {
 		return nil, errors.New("native import picker is unavailable")
 	}
-	if len(request.Key) > 120 || len(request.Title) > 120 || len(request.Accept) > 100 ||
+	if len(request.Key) > 120 || len(request.Title) > 4096 || len(request.Accept) > 100 ||
 		strings.ContainsRune(request.Title, 0) || (!request.Folder && !importExtensions.MatchString(request.Accept)) {
 		return nil, errors.New("invalid GunKit import")
 	}
@@ -41,6 +41,9 @@ func (s *storage) pickImports(request importRequest) ([]*gameFile, error) {
 		file := s.registerGameFile(root, path)
 		if file == nil || file.Size > maxAsset {
 			return errors.New("choose an asset file under 128 MiB")
+		}
+		if request.Key == "language-import" && file.Size > maxLanguageSettings {
+			return errors.New("choose a language pack under 1 MiB")
 		}
 		file.Relative = relative
 		files = append(files, file)

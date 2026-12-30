@@ -57,7 +57,7 @@ function projectFingerprint() {
 }
 
 function syncProjectStatus() {
-  $('current-project-name').textContent=value('name') || 'Untitled project';
+  setLocalizedText($('current-project-name'),value('name') || message("ui.untitled-project"));
   $('project-dirty').hidden=projectFingerprint()===projectBaseline;
 }
 
@@ -94,13 +94,13 @@ async function writeDesktopProject(saveAs) {
         descriptor.$asset=key;
         continue;
       }
-      status(`Saving ${descriptor.name}…`);
+      status(message("ui.saving-name",{name:descriptor.name}));
       descriptor.$asset=await desktop.saveAsset(await file.arrayBuffer());
       projectAssetKeys.set(file,descriptor.$asset);
       reusable.add(descriptor.$asset);
     }
     const filename=await desktop.finishSave(JSON.stringify(manifest,null,2)+'\n');
-    status(`Project saved to ${filename}.`);
+    status(message("ui.project-saved-to-filename",{filename}));
     return true;
   } catch (error) {
     await desktop.cancelSave().catch(()=>{});
@@ -186,8 +186,8 @@ function installRigState(loaded) {
   for (const key of ['show-nodes','show-node-names','show-reference','material-preview','move-nodes']) {
     $(`rig-${key}`).checked=state ? Boolean(state.toggles?.[key]) : key==='show-nodes';
   }
-  $('rig-model-name').textContent=rigUi.filename || 'No model selected';
-  $('rig-reference-name').textContent=rigUi.referenceFile?.name || 'Standalone root';
+  setLocalizedText($('rig-model-name'),rigUi.filename || message("ui.no-model-selected"));
+  setLocalizedText($('rig-reference-name'),rigUi.referenceFile?.name || message("ui.standalone-root"));
   $('rig-clear-reference').hidden=$('rig-view-up-label').hidden=!reference;
   $('rig-view-up').value=Object.hasOwn(rigViewAxes,state?.viewUp) ? state.viewUp : rigReferenceUp;
   rigUi.viewport?.model(meshes);
@@ -227,7 +227,7 @@ if (desktop?.pickGame) {
     const button=document.createElement('button');
     button.type='button';
     button.className='file-button';
-    button.textContent=label.textContent.trim();
+    setLocalizedText(button,message(label.querySelector('[data-l10n]').dataset.l10n));
     button.setAttribute('aria-describedby','master-help');
     label.replaceWith(button,input);
     input.hidden=true;
@@ -238,18 +238,18 @@ if (desktop?.pickGame) {
       try {
         const source=await desktop.pickGame(folder);
         if (!source) return;
-        $('master-status').textContent='Reading the master…';
+        setLocalizedText($('master-status'),message("ui.reading-the-master"));
         const game=await restoreProjectGame(source);
         requireValue(game,'Choose the New Vegas Data folder containing FalloutNV.esm.');
         Object.assign(ui,game);
         await desktop.rememberGame?.(source).catch(()=>{});
-        $('master-status').textContent=`${ui.master.weapons.size} playable weapon templates found${ui.gameData?' · Data folder selected':''}`;
+        setLocalizedText($('master-status'),message("ui.size-playable-weapon-templates-found-value2",{size:ui.master.weapons.size,value2:(ui.gameData?message("ui.data-folder-selected"):'')}));
         selectTemplate();
         updateStats();
         updateSummary();
         status('');
       } catch (error) {
-        $('master-status').textContent=ui.master ? 'Previous master still loaded' : 'No master loaded';
+        setLocalizedText($('master-status'),ui.master ? message("ui.previous-master-still-loaded") : message("ui.no-master-loaded"));
         status(error.message,true);
       } finally {
         for (const control of buttons) control.disabled=false;
@@ -318,7 +318,7 @@ async function openProjectData(data, fromDesktop=false) {
   ui.template=data.templateChoice;
   if (data.version===2) {
     if (game) Object.assign(ui,game);
-    $('master-status').textContent=ui.master ? `${ui.master.weapons.size} playable weapon templates found${ui.gameData?' · Data folder selected':''}` : 'No master loaded';
+    setLocalizedText($('master-status'),ui.master ? message("ui.size-playable-weapon-templates-found-value2",{size:ui.master.weapons.size,value2:(ui.gameData?message("ui.data-folder-selected"):'')}) : message("ui.no-master-loaded"));
   }
   for (const side of ['first','third']) ui[side]=data.assets?.[side] ?? null;
   for (const slot of ['textures','fp','tp']) ui[slot]=data.assets?.[slot] ?? [];
@@ -362,15 +362,15 @@ async function openProjectData(data, fromDesktop=false) {
   chooseTab($('tab-setup'));
   if (fromDesktop) await desktop.finishOpen(data.version===2);
   if (game?.gameSource) await desktop.rememberGame?.(game.gameSource).catch(()=>{});
-  status(gameMissing ? 'Project and assets opened. Choose the New Vegas Data folder to reconnect the game files.'
-    : data.version===2 ? 'Project and assets opened.' : 'Project settings opened. Reattach assets saved separately by the older editor.');
+  status(gameMissing ? message("ui.project-and-assets-opened-choose-the-new")
+    : data.version===2 ? message("ui.project-and-assets-opened") : message("ui.project-settings-opened-reattach-assets-saved-separately"));
 }
 
 async function projectAction(action) {
   if (projectBusy) return;
   closeSaveOptions();
   if (rigUi.loading || gunModUi.loading || templateUnpack.busy || ui.exportInProgress || ui.textureConverting || fileOptions.some(id=>$(id).disabled)) {
-    status('Wait for the current import or conversion to finish.',true);
+    status(message("ui.wait-for-the-current-import-or-conversion"),true);
     return;
   }
   projectBusy=true;
@@ -405,7 +405,7 @@ async function refreshSavedProjects() {
   const labels=projects.map(({name,folder})=>`${name} · ${folder}`);
   const counts=new Map();
   for (const label of labels) counts.set(label,(counts.get(label) ?? 0)+1);
-  picker.replaceChildren(new Option(projects.length ? 'Choose a project' : 'No saved projects yet',''),
+  picker.replaceChildren(localizedOption(projects.length ? message("ui.choose-a-project") : message("ui.no-saved-projects-yet"),''),
     ...projects.map(({path},i)=>{
       const label=labels[i];
       const folderPath=path.replace(/[\\/][^\\/]+$/,'');
@@ -426,7 +426,7 @@ async function saveCurrentProject(saveAs=false) {
   const settings=projectSettings();
   const data={version:1,...settings,distribution:validateWorldRows(settings.distribution)};
   download(new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'}),'gunkit-project.json');
-  status('Project settings saved. Open GunKit desktop to save assets alongside the project.');
+  status(message("ui.project-settings-saved-open-gunkit-desktop-to"));
   const hasAssets=!!ui.first || !!ui.third || ui.textures.length || ui.fp.length || ui.tp.length || ui.materials.size
     || Object.values(weaponSoundUi.slots).some(sound=>sound instanceof File)
     || Object.keys(textureUi.files).length || rigUi.modelFile || rigUi.referenceFile || gunModUi.scope.overlay
@@ -438,7 +438,7 @@ async function saveCurrentProject(saveAs=false) {
 
 async function maySwitchProject() {
   if (projectFingerprint()===projectBaseline) return true;
-  $('project-unsaved-message').textContent=`Save your changes to ${value('name') || 'Untitled project'} before switching projects?`;
+  setLocalizedText($('project-unsaved-message'),message("ui.save-your-changes-to-value1-before-switching",{value1:(value('name') || message("ui.untitled-project"))}));
   const choice=await projectDialog($('project-unsaved-dialog'));
   if (choice==='save') return saveCurrentProject();
   return choice==='discard';
@@ -512,10 +512,10 @@ $('project-file').onchange=event=>{
 
 $('new-project').onclick=()=>projectAction(async()=>{
   const templates=ui.master ? [...ui.master.weapons.values()].sort((a,b)=>a.name.localeCompare(b.name) || a.id-b.id) : [];
-  $('new-project-template').replaceChildren(new Option('Blank project',''),...templates.map(weapon=>new Option(
+  $('new-project-template').replaceChildren(localizedOption(message("ui.blank-project"),''),...templates.map(weapon=>new Option(
     `${weapon.name} · ${weapon.editor} · ${hex(weapon.id)}`,hex(weapon.id,1))));
-  $('new-project-game-hint').textContent=ui.master ? 'Your loaded game files will stay available.'
-    : 'Load FalloutNV.esm in Setup to choose a weapon template later.';
+  setLocalizedText($('new-project-game-hint'),ui.master ? message("ui.your-loaded-game-files-will-stay-available")
+    : message("ui.load-falloutnv-esm-in-setup-to-choose"));
   if (await projectDialog($('new-project-dialog'))!=='create' || !await maySwitchProject()) return;
   const templateChoice=value('new-project-template');
   const weapon=ui.master?.weapons.get(Number.parseInt(templateChoice,16));
@@ -526,7 +526,7 @@ $('new-project').onclick=()=>projectAction(async()=>{
   await openProjectData({version:1,mode:'esp',id:'',editor:'',name:weapon?.name ?? 'Untitled project',
     author:'Mod author',ammo:'',automatic:'',codeTemplate:templateChoice,templateChoice,stats:{}});
   markProjectClean();
-  status('New project created.');
+  status(message("ui.new-project-created"));
 });
 
 markProjectClean();
@@ -539,11 +539,11 @@ if (desktop?.projectLibrary) projectAction(async()=>{
     const game=await restoreProjectGame(library.game);
     requireValue(game,'The saved game location is unavailable.');
     Object.assign(ui,game);
-    $('master-status').textContent=`${ui.master.weapons.size} playable weapon templates found${ui.gameData?' · Data folder selected':''}`;
+    setLocalizedText($('master-status'),message("ui.size-playable-weapon-templates-found-value2",{size:ui.master.weapons.size,value2:(ui.gameData?message("ui.data-folder-selected"):'')}));
     selectTemplate();
     updateStats();
     updateSummary();
   } catch {
-    status('Choose the New Vegas Data folder to reconnect the saved game location.',true);
+    status(message("ui.choose-the-new-vegas-data-folder-to"),true);
   }
 });
