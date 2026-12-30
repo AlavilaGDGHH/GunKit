@@ -42,7 +42,7 @@ with TemporaryDirectory(prefix=".gunkit-webview-build-", dir=project) as temp:
         for notice in sorted((project / "codemod" / "licenses").glob("*.txt")):
             archive.write(notice, "GunKit/Licenses/" + notice.name)
         archive.writestr("GunKit/Read me.txt", (
-            "GunKit RV.1.2 for Windows x64\r\n\r\n"
+            "GunKit RV.1.1.2 for Windows x64\r\n\r\n"
             "Extract the ZIP and run GunKit.exe. The app uses the system Microsoft Edge WebView2 "
             "Evergreen Runtime. If it is missing, install it once from:\r\n"
             "https://developer.microsoft.com/microsoft-edge/webview2/#download-section\r\n\r\n"
