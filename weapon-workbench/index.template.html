@@ -419,6 +419,7 @@
         <label><span data-l10n="ui.projection">Projection</span><select data-rig-projection><option value="orthographic" data-l10n="ui.orthographic">Orthographic</option><option value="perspective" data-l10n="ui.perspective">Perspective</option></select></label>
         <label><span data-l10n="ui.snap-to-axis">Snap to axis</span><select data-rig-axis aria-label="Snap to axis" data-l10n-aria-label="ui.snap-to-axis"><option value="" data-l10n="ui.choose-axis">Choose axis</option><option>+X</option><option value="-X">−X</option><option>+Y</option><option value="-Y">−Y</option><option>+Z</option><option value="-Z">−Z</option></select></label>
         <button type="button" class="quiet" data-rig-frame data-l10n="ui.frame-selected">Frame Selected</button>
+        <button type="button" class="quiet" data-rig-pan aria-pressed="false" data-l10n="ui.pan-view">Pan view</button>
       </div>
       <div class="rig-tools rig-transform-tools" role="group" aria-label="Mesh transform" data-l10n-aria-label="ui.mesh-transform">
         <button type="button" class="quiet" data-rig-mode="move" aria-pressed="false" data-l10n="ui.move">Move</button>
@@ -430,6 +431,7 @@
         <div id="rig-empty" data-l10n="ui.import-an-obj-or-glb-to-preview">Import an OBJ or GLB to preview it here.</div>
       </div>
       <div class="rig-tools rig-edit-tools"><label><input type="checkbox" id="rig-material-preview"> <span data-l10n="ui.material-preview">Material preview</span></label><label><input type="checkbox" id="rig-move-nodes"> <span data-l10n="ui.move-nodes">Move nodes</span></label><label id="rig-move-label" hidden><span data-l10n="ui.node-to-move">Node to move</span><select id="rig-move-node"></select></label></div>
+      <p class="hint" data-l10n="ui.pan-view-hint">Use Pan view, middle-drag, or Shift-drag to pan the camera.</p>
       <p class="hint" id="rig-view-hint" data-l10n="ui.drag-to-orbit-scroll-to-zoom-click">Drag to orbit. Scroll to zoom. Click geometry to select its group.</p>
       <details class="rig-transform"><summary data-l10n="ui.model-alignment">Model alignment</summary>
         <p class="hint" data-l10n="ui.use-new-vegas-model-units-rotate-and">Use New Vegas model units. Rotate and offset the imported model to line up with the reference pivots.</p>
@@ -465,6 +467,7 @@
   <div class="rig-inputs">
     <label class="file-button"><span data-l10n="ui.import-attachment-obj-or-glb">Import attachment OBJ or GLB</span><input type="file" id="gun-mod-model" accept=".obj,.glb" aria-label="Import attachment OBJ or GLB" data-l10n-aria-label="ui.import-attachment-obj-or-glb"></label>
     <label><span data-l10n="ui.weapon-view">Weapon view</span><select id="gun-mod-view"><option value="third" data-l10n="ui.world-third-person">World / third person</option><option value="first" data-l10n="ui.first-person">First person</option></select></label>
+    <label class="check-row"><input type="checkbox" id="gun-mod-separate-first"> <span data-l10n="attachment.separate-first">Edit first-person separately</span></label>
     <span id="gun-mod-base-name"></span>
   </div>
   <div class="rig-layout">
@@ -478,6 +481,7 @@
         <label><span data-l10n="ui.projection">Projection</span><select data-rig-projection><option value="orthographic" data-l10n="ui.orthographic">Orthographic</option><option value="perspective" data-l10n="ui.perspective">Perspective</option></select></label>
         <label><span data-l10n="ui.snap-to-axis">Snap to axis</span><select data-rig-axis aria-label="Snap to axis" data-l10n-aria-label="ui.snap-to-axis"><option value="" data-l10n="ui.choose-axis">Choose axis</option><option>+X</option><option value="-X">−X</option><option>+Y</option><option value="-Y">−Y</option><option>+Z</option><option value="-Z">−Z</option></select></label>
         <button type="button" class="quiet" data-rig-frame data-l10n="ui.frame-selected">Frame Selected</button>
+        <button type="button" class="quiet" data-rig-pan aria-pressed="false" data-l10n="ui.pan-view">Pan view</button>
       </div>
       <div class="rig-tools rig-transform-tools" role="group" aria-label="Mesh transform" data-l10n-aria-label="ui.mesh-transform">
         <button type="button" class="quiet" data-rig-mode="move" aria-pressed="false" data-l10n="ui.move">Move</button>
@@ -487,6 +491,7 @@
       <div class="rig-canvas-wrap">
         <canvas id="gun-mod-canvas" aria-label="Attachment and weapon preview" data-l10n-aria-label="ui.attachment-and-weapon-preview"></canvas><canvas id="gun-mod-joints" aria-hidden="true"></canvas>
       </div>
+      <p class="hint" data-l10n="ui.pan-view-hint">Use Pan view, middle-drag, or Shift-drag to pan the camera.</p>
       <p class="hint" data-l10n="ui.the-blue-wireframe-is-the-weapon-mesh">The blue wireframe is the weapon mesh for the selected view. Drag to orbit and scroll to zoom.</p>
       <details class="rig-transform" open><summary data-l10n="ui.attachment-alignment">Attachment alignment</summary><button type="button" id="gun-mod-copy-transform" class="quiet" title="Copies the scale, position, and rotation saved by the model converter for this view." disabled data-l10n-title="ui.copies-the-scale-position-and-rotation-saved" data-l10n="ui.copy-weapon-transform">Copy weapon transform</button><div class="rig-fields" id="gun-mod-alignment"></div></details>
     </section>

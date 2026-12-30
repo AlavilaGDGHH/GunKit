@@ -13,7 +13,7 @@ Use **Open project** to resume an existing `gunkit-project.json` project. Keep t
 
 ## Attachment alignment and effects
 
-In **Gun Mods → Edit attachment mesh → Node offsets**, choose a node and edit its X, Y, and Z offsets for the selected view. A sighting node can align a red dot, and `ProjectileNode` can move a suppressor's muzzle origin. Offsets add together when multiple equipped upgrades move the same node.
+In **Gun Mods → Edit attachment mesh → Node offsets**, choose a node and edit its X, Y, and Z offsets in both views. Turn on **Edit first-person separately** to give the first-person mesh its own settings. A sighting node can align a red dot, and `ProjectileNode` can move a suppressor's muzzle origin. Offsets add together when multiple equipped upgrades move the same node.
 
 In **Weapon VFX**, use the template effects or choose new models and effects. GunKit copies the underlying projectile and explosion records when a visual change needs them. Base-game ammo that specifies its own projectile keeps that projectile's effects. Use a custom round based on that ammo to edit its effects.
 

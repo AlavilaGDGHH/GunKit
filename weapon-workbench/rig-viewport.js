@@ -103,7 +103,7 @@ function createRigViewport(canvas, joints, {pick, report, selectNode, moveNodeBy
   let referenceBuffers = [], referenceBounds = null, fixedBounds = null;
   let camera = rigIdentity, center = [0,0,0], stretch = [1,1,1];
   let perspective=[0,0,0], projection='orthographic', snapped=null, framed=null, editMode='', materialPreview=false;
-  let frame = 0, pointer, viewUp = rigViewAxes['+Z'];
+  let frame = 0, pointer, viewUp = rigViewAxes['+Z'], panMode=false, pan=[0,0,0];
   let meshNodes=[], moveNode=-1, previewFiles=[];
   const texturePreview=createMaterialPreview(gl,()=>redraw(),report);
 
@@ -144,7 +144,7 @@ function createRigViewport(canvas, joints, {pick, report, selectNode, moveNodeBy
     }
     const modelCenter = bounds ? rigApply(placement,bounds.center) : [0,0,0];
     const modelRadius = (bounds?.radius ?? 10)*placement.s;
-    center = framed?.center ?? fixedBounds?.center ?? modelCenter;
+    center = rigAdd(framed?.center ?? fixedBounds?.center ?? modelCenter,pan);
     const radius = Math.max(0.0001,framed?.radius ?? fixedBounds?.radius ?? modelRadius);
     const min = Math.min(canvas.width,canvas.height);
     const f = 0.85*zoom/radius;
@@ -320,8 +320,18 @@ function createRigViewport(canvas, joints, {pick, report, selectNode, moveNodeBy
   };
   new ResizeObserver(redraw).observe(canvas);
   canvas.onpointerdown = (event) => {
-    if (event.button !== 0 || pointer) return;
+    if ((event.button!==0 && event.button!==1) || pointer) return;
     const box=canvas.getBoundingClientRect();
+    if (panMode || event.shiftKey || event.button===1) {
+      event.preventDefault();
+      resize(); transformCamera();
+      const units=unitsAt(center);
+      const right=rigScale(camera.slice(0,3),-units*canvas.width/box.width);
+      const up=rigScale(camera.slice(3,6),units*canvas.height/box.height);
+      pointer={pan:{right,up},x:event.clientX,y:event.clientY,drag:true};
+      canvas.setPointerCapture(event.pointerId);
+      return;
+    }
     if (editMode && moveNode<0 && bounds) {
       resize(); transformCamera();
       const ratio=[canvas.width/box.width,canvas.height/box.height];
@@ -361,6 +371,13 @@ function createRigViewport(canvas, joints, {pick, report, selectNode, moveNodeBy
   };
   canvas.onpointermove = (event) => {
     if (!pointer) return;
+    if (pointer.pan) {
+      const {right,up}=pointer.pan;
+      pan=rigAdd(pan,rigAdd(rigScale(right,event.clientX-pointer.x),rigScale(up,event.clientY-pointer.y)));
+      pointer.x=event.clientX; pointer.y=event.clientY;
+      redraw();
+      return;
+    }
     if (pointer.gizmo) {
       const {axis,direction,sensitivity}=pointer.gizmo;
       const values=pointer.values.slice();
@@ -408,7 +425,7 @@ function createRigViewport(canvas, joints, {pick, report, selectNode, moveNodeBy
     if (id >= 0 && id < shapes.length) pick(id);
     redraw();
   };
-  canvas.onpointercancel = () => { pointer=undefined; };
+  canvas.onpointercancel = canvas.onlostpointercapture = () => { pointer=undefined; };
   canvas.addEventListener('wheel',(event) => {
     event.preventDefault(); zoom = Math.min(20,Math.max(0.15,zoom*Math.exp(-event.deltaY*0.001))); redraw();
   }, {passive:false});
@@ -420,6 +437,7 @@ function createRigViewport(canvas, joints, {pick, report, selectNode, moveNodeBy
     zoom=1;
     framed=null;
     snapped=null;
+    pan=[0,0,0];
     fitReference();
     redraw();
   }
@@ -474,6 +492,7 @@ function createRigViewport(canvas, joints, {pick, report, selectNode, moveNodeBy
     setViewUp(axis) { viewUp=rigViewAxes[axis] ?? rigViewAxes['+Z']; resetView(); },
     setProjection(value) { projection=value; redraw(); },
     snap(axis) { snapped=axis; redraw(); },
+    setPanMode(value) { panMode=value; },
     setEditMode(value) { editMode=value; redraw(); },
     frameSelected() {
       const group=shapes[selected], node=nodes[moveNode>=0 ? moveNode : highlighted];
@@ -486,6 +505,7 @@ function createRigViewport(canvas, joints, {pick, report, selectNode, moveNodeBy
         return;
       }
       zoom=1;
+      pan=[0,0,0];
       redraw();
     },
     update(state) {

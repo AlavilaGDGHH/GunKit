@@ -82,6 +82,12 @@ function bindRigViewportTools(container, viewport, onMode) {
     event.target.value='';
   };
   container.querySelector('[data-rig-frame]').onclick=()=>viewport?.frameSelected();
+  const pan=container.querySelector('[data-rig-pan]');
+  pan.onclick=()=>{
+    const enabled=pan.getAttribute('aria-pressed')!=='true';
+    pan.setAttribute('aria-pressed',String(enabled));
+    viewport?.setPanMode(enabled);
+  };
   const modes=[...container.querySelectorAll('[data-rig-mode]')];
   const setMode=mode=>{
     modes.forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.rigMode===mode)));
