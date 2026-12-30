@@ -286,12 +286,25 @@ function writeRigShape(mesh,parent,placement,name,{block,object,avObject}) {
   const { w:geom, id:data } = block('NiTriShapeData');
   const { w:shader, id:shaderId } = block('BSShaderPPLightingProperty');
   const { w:textures, id:textureId } = block('BSShaderTextureSet');
-  avObject(shape,name,rigTransform(),[shaderId],0x0008000e);
-  shape.i32(data); shape.i32(-1); shape.u32(0); shape.i32(-1); shape.u8(0);
   const slots = [mesh.diffuse,mesh.normal,mesh.glow,mesh.height,mesh.cube,mesh.envMask]
     .map((path) => nifTexturePath(path));
-  const [diffuse,normal,,height,cube] = slots;
+  const [diffuse,normal,glow,height,cube] = slots;
   requireValue(!slots.some(Boolean) || mesh.hasUV, `${mesh.name} needs UV coordinates to use a texture.`);
+  const properties=[shaderId];
+  if (glow) {
+    // NVForever binds slot 2 only when the material emits light. A neutral
+    // emissive color lets the map control the color and shape of the glow.
+    const {w:material,id}=block('NiMaterialProperty');
+    object(material,'');
+    material.floats([1,1,1]); // Specular color.
+    material.floats([1,1,1]); // Emissive color.
+    material.float(10); // Engine's default glossiness.
+    material.float(1); // Alpha.
+    material.float(1); // Emissive multiplier.
+    properties.push(id);
+  }
+  avObject(shape,name,rigTransform(),properties,0x0008000e);
+  shape.i32(data); shape.i32(-1); shape.u32(0); shape.i32(-1); shape.u8(0);
   const tangents = mesh.hasUV && (normal || height || mesh.pbr);
   let shaderFlags = 0x80000000;
   if (normal && mesh.specular) shaderFlags |= 1;

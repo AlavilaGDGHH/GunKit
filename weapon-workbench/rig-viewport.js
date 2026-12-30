@@ -86,7 +86,7 @@ function createRigViewport(canvas, joints, {pick, report, selectNode, moveNodeBy
       float gloss = pow(max(0.0,dot(n,normalize(light+vec3(0.0,0.0,-1.0)))),mix(75.0,5.0,orm.g));
       vec3 color = base*(0.25*orm.r+0.75*lambert)*(1.0-0.65*orm.b);
       color += gloss*mix(vec3(0.045+normalSample.a*maps.y*0.13),base,orm.b);
-      color += maps.w*pow(texture2D(glowMap,uv).rgb,vec3(2.2));
+      color += maps.w*base*pow(texture2D(glowMap,uv).rgb,vec3(2.2));
       gl_FragColor = vec4(pow(clamp(color,0.0,1.0),vec3(1.0/2.2)),opacity);
     }
   `));
