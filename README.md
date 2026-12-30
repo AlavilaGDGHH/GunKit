@@ -15,7 +15,7 @@ Use **Open project** to resume an existing `gunkit-project.json` project. Keep t
 
 Open **Language** next to **Credits** and choose **Import translation…**. The Windows ZIP includes a Spanish example at `Translations/GunKit-es.json`. GunKit remembers the language across launches.
 
-To make your own pack, use **Download English template** in the Language dialog. Set `locale` to a language code such as `es` or `pt-BR`, set `name` to the language's display name, and edit the values in `messages`. Keep message IDs and placeholders such as `{filename}` intact. Use `"direction": "rtl"` for right-to-left languages. Missing or incompatible entries use English.
+To make your own pack, copy `Translations/GunKit-English-template.json` from the extracted Windows ZIP. Set `locale` to a language code such as `es` or `pt-BR`, set `name` to the language's display name, and edit the values in `messages`. Keep message IDs and placeholders such as `{filename}` intact. Use `"direction": "rtl"` for right-to-left languages. Missing or incompatible entries use English.
 
 ## Build from source
 

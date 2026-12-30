@@ -38,6 +38,7 @@ with TemporaryDirectory(prefix=".gunkit-webview-build-", dir=project) as temp:
         archive.write(target, "GunKit/GunKit.exe")
         archive.write(project.parent / "GunKit-Credits.md", "GunKit/Credits.md")
         archive.write(project / "translations" / "es.json", "GunKit/Translations/GunKit-es.json")
+        archive.write(project / "translations" / "en.json", "GunKit/Translations/GunKit-English-template.json")
         for notice in sorted((project / "codemod" / "licenses").glob("*.txt")):
             archive.write(notice, "GunKit/Licenses/" + notice.name)
         archive.writestr("GunKit/Read me.txt", (
@@ -46,7 +47,9 @@ with TemporaryDirectory(prefix=".gunkit-webview-build-", dir=project) as temp:
             "Evergreen Runtime. If it is missing, install it once from:\r\n"
             "https://developer.microsoft.com/microsoft-edge/webview2/#download-section\r\n\r\n"
             "After WebView2 is installed, you can use GunKit offline. Open your existing "
-            "gunkit-project.json to resume a project. Keep its assets folder beside it.\r\n"
+            "gunkit-project.json to resume a project. Keep its assets folder beside it.\r\n\r\n"
+            "The Translations folder contains the English template and a Spanish example. "
+            "Use Language > Import translation to load a language pack from disk.\r\n"
         ))
         for module in ("github.com/jchv/go-webview2", "github.com/jchv/go-winloader", "golang.org/x/sys"):
             metadata = json.loads(subprocess.check_output([go, "list", "-m", "-json", module], cwd=stage, env=env))

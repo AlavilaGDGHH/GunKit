@@ -104,7 +104,6 @@ function initializeLocalization() {
   const dialog=document.getElementById('language-dialog');
   const picker=document.getElementById('language-select');
   const importer=document.getElementById('language-import');
-  const template=document.getElementById('language-template');
   const feedback=document.getElementById('language-status');
   const desktopLanguage=window.gunKitDesktop;
   const report=(id,values)=>setLocalizedText(feedback,message(id,values));
@@ -180,12 +179,6 @@ function initializeLocalization() {
     try { await save(); } catch { report('language.save-failed'); }
     finally { busy(false); }
   };
-  template.onclick=()=>{
-    const data={version:1,locale:'en',name:'English',direction:'ltr',messages:englishMessages};
-    const file=new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'});
-    presentDownload('language-template-file',file,'GunKit-English-template.json',content=>setLocalizedText(feedback,content));
-  };
-
   update();
   restore();
 }
