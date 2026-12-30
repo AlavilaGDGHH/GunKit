@@ -6,7 +6,8 @@ const ui = { stats: {}, template: '434F', master: null, gameData: null, gameSour
 const templateStatFields=['damage','clip_size','weight','fire_rate','attack_anim_mult','spread','value','health','ammo_use'];
 const value = (id) => $(id).value.trim();
 const mode = () => document.querySelector('input[name=mode]:checked').value;
-const fileOptions = ['game-data-folder', 'master-file', 'third-file', 'first-file', 'texture-files', 'fp-clips', 'tp-clips', 'gun-mod-model', 'gun-mod-overlay', 'weapon-sound-import', 'gun-mod-sound-import'];
+const fileOptions = ['game-data-folder', 'master-file', 'third-file', 'first-file', 'texture-files', 'fp-clips', 'tp-clips', 'gun-mod-model', 'gun-mod-overlay', 'weapon-sound-import', 'gun-mod-sound-import',
+  ...Object.entries(weaponVfxSlots).filter(([,slot])=>slot.model).map(([key])=>`vfx-${key}-import`)];
 
 function status(message, failed = false) {
   setLocalizedText($('status'),message);
@@ -211,6 +212,7 @@ function updateMode() {
   updateSummary();
   if (!$('world-spawning').hidden) refreshWorldSpawning();
   if (!$('weapon-sounds').hidden) renderWeaponSounds();
+  if (!$('weapon-vfx').hidden) renderWeaponVfx();
 }
 
 function chooseTab(tab, focus = false) {
@@ -224,6 +226,7 @@ function chooseTab(tab, focus = false) {
   if (tab.id === 'tab-spawn-commands') renderSpawnCommands();
   if (tab.id === 'tab-world-spawning') refreshWorldSpawning();
   if (tab.id === 'tab-weapon-sounds' || tab.id==='tab-gun-mods') renderWeaponSounds();
+  if (tab.id==='tab-weapon-vfx') renderWeaponVfx();
   if (focus) tab.focus();
 }
 
@@ -550,6 +553,7 @@ function packageEntries(project, assets, upgrades, distribution=[]) {
     modEntries.push([plugin, writePlugin(project, assets.master, assets, upgrades,distribution)]);
     if (upgrades) modEntries.push(...upgrades.entries);
     if (assets.sounds) modEntries.push(...assets.sounds.entries);
+    if (assets.vfx) modEntries.push(...assets.vfx.entries);
     if (assets.third) modEntries.push([`meshes/weapons/${project.id}/weapon.nif`, assets.third]);
     if (assets.first) modEntries.push([`meshes/weapons/${project.id}/first-person.nif`, assets.first]);
     for (const { path, file } of assets.textures) modEntries.push([path, file]);
@@ -594,7 +598,10 @@ $('export').onclick = async () => {
       collisionMode:value('collision-mode'),
     } : null;
     status(message("ui.preparing-mod-package"));
-    if (assets) assets.sounds=await prepareWeaponSoundExport(project,assets.master);
+    if (assets) {
+      assets.sounds=await prepareWeaponSoundExport(project,assets.master);
+      assets.vfx=await prepareWeaponVfxExport(project,assets.master);
+    }
     const upgrades=await prepareGunModExport(project,assets);
     if (assets?.third) {
       assets.third=(await addDroppedCollision(assets.third,assets.collisionMode)).file;
@@ -613,4 +620,5 @@ $('export').onclick = async () => {
   }
 };
 
+initializeWeaponVfx();
 updateMode();

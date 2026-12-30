@@ -94,7 +94,7 @@ function writeAmmoEffect(editor,effect,version) {
   ],version);
 }
 
-function writeAmmoRecord(editor,round) {
+function writeAmmoRecord(editor,round,projectileOverride) {
   const fields=round.source.fields.filter(({tag})=>tag!=='SCRI' && tag!=='RCIL');
   for (const [tag,bytes,before] of [
     ['EDID',zstring(`${editor.slice(0,48)}Ammo${hex(round.id,4)}`),'OBND'],
@@ -116,8 +116,9 @@ function writeAmmoRecord(editor,round) {
     if (tag==='DATA') {
       bytes[4]&=~2; // The new round must be playable.
       if (round.value!==null) data.setInt32(8,round.value,true);
-    } else if (round.weight!==null) {
-      data.setFloat32(8,round.weight,true);
+    } else {
+      if (projectileOverride) data.setUint32(4,projectileOverride,true);
+      if (round.weight!==null) data.setFloat32(8,round.weight,true);
     }
     fields[index]={tag,bytes};
   }

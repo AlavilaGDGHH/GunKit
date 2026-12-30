@@ -144,6 +144,7 @@ async function readMaster(file) {
   const scopeOverlays = new Set();
   const ammunition = new Map(), ammoLists = new Map();
   const ammoEffects = new Map(), dpsSettings = new Map(), sounds = new Map();
+  const vfx=new Map([...vfxFormTypes].map(type=>[type,new Map()]));
   const staticGroups = [];
   for (let offset = header.end; offset < bytes.length;) {
     const group = readRecord(bytes, offset, bytes.length);
@@ -151,7 +152,7 @@ async function readMaster(file) {
     offset = group.end;
     if (group.tag !== 'GRUP') continue;
     if (label === 'STAT') staticGroups.push(group);
-    if (!['WEAP','AMMO','FLST','AMEF','GMST','SOUN'].includes(label)) continue;
+    if (!['WEAP','AMMO','FLST','AMEF','GMST','SOUN'].includes(label) && !vfx.has(label)) continue;
     for (let child = group.start; child < group.end;) {
       const entry = readRecord(bytes, child, group.end);
       child = entry.end;
@@ -159,6 +160,10 @@ async function readMaster(file) {
       const fields = await subrecordsOf(bytes, entry);
       const editor = displayText(recordField(fields,'EDID'));
       const name = displayText(recordField(fields,'FULL')) || editor;
+      if (vfx.has(label)) {
+        vfx.get(label).set(entry.id,{...entry,fields,editor,name:name || hex(entry.id)});
+        continue;
+      }
       if (label==='SOUN') {
         sounds.set(entry.id,{id:entry.id,name:name || hex(entry.id),path:displayText(recordField(fields,'FNAM'))});
         continue;
@@ -212,7 +217,7 @@ async function readMaster(file) {
   for (const [id,list] of ammoLists) {
     if (!list.members.length || !list.members.every(member=>ammunition.has(member))) ammoLists.delete(id);
   }
-  return { weapons, ammunition, ammoLists, ammoEffects, dpsSettings, sounds, viewmodels, scopeOverlays, version: header.version,
+  return { weapons, ammunition, ammoLists, ammoEffects, dpsSettings, sounds, vfx, viewmodels, scopeOverlays, version: header.version,
     distribution:()=>distribution ??= readWorldDistribution(bytes,header.end) };
 }
 
@@ -313,6 +318,7 @@ function writePlugin(project, master, assets, upgrades, distribution=[]) {
     const patched = new Uint8Array(size);
     patched.set(original);
     const data = view(patched);
+    if (tag==='DNAM' && assets.vfx?.weaponProjectile) data.setUint32(36,assets.vfx.weaponProjectile,true);
     for (const [key, value] of Object.entries(project.stats)) {
       const spec = stats[key];
       if (spec.tag === tag) data[`set${spec.type}`](spec.offset, value, true);
@@ -370,7 +376,7 @@ function writePlugin(project, master, assets, upgrades, distribution=[]) {
   }
   if (assets.sounds) fields=applyWeaponSounds(fields,assets.sounds.overrides,source.fields);
   if (assets.third) {
-    fields = fields.filter(({ tag }) => !/^(MOD[245]|MO[245][TSD]|MOD[TSD]|WNAM)$/.test(tag));
+    fields = fields.filter(({ tag }) => !/^(MOD[45]|MO[45][TSD]|MOD[TSD]|WNAM)$/.test(tag));
     set('MODL', zstring(`weapons\\${project.id}\\weapon.nif`), 'DATA');
   }
   if (upgrades?.scope?.replaceOverlay) {
@@ -378,6 +384,12 @@ function writePlugin(project, master, assets, upgrades, distribution=[]) {
     set('MOD3',zstring(upgrades.scope.model),['MOD4','MOD5','ICON','MICO','EITM','EAMT','NAM0','DATA']);
   }
   if (assets.first) set('WNAM', formBytes(ownForm(firstPersonId)), 'DATA');
+  if (assets.vfx?.casing!==undefined) {
+    fields=fields.filter(({tag})=>!/^MO2[TSD]$/.test(tag));
+    if (assets.vfx.casing) set('MOD2',zstring(assets.vfx.casing),['MOD3','MOD4','MOD5','ICON','MICO','EITM','EAMT','NAM0','DATA']);
+    else fields=fields.filter(({tag})=>tag!=='MOD2');
+  }
+  if (assets.vfx?.impact!==undefined) set('INAM',formBytes(assets.vfx.impact),['WNAM','SNAM','XNAM','DATA']);
 
   const groups = [];
   const statics=[];
@@ -414,12 +426,15 @@ function writePlugin(project, master, assets, upgrades, distribution=[]) {
   if (itemMods.length) groups.push(group('IMOD',concat(itemMods)));
   const soundRecords=assets.sounds?.records ?? [];
   if (soundRecords.length) groups.push(group('SOUN',concat(soundRecords)));
+  const projectiles=assets.vfx?.projectiles ?? [], explosions=assets.vfx?.explosions ?? [];
+  if (projectiles.length) groups.push(group('PROJ',concat(projectiles)));
+  if (explosions.length) groups.push(group('EXPL',concat(explosions)));
   const ammoEffects=customAmmo?.effectRecords ?? [];
   if (ammoEffects.length) {
     groups.push(group('AMEF',concat(ammoEffects.map(effect=>writeAmmoEffect(project.editor,effect,source.version)))));
   }
   if (customAmmo?.records.length) {
-    groups.push(group('AMMO',concat(customAmmo.records.map(ammo=>writeAmmoRecord(project.editor,ammo)))));
+    groups.push(group('AMMO',concat(customAmmo.records.map(ammo=>writeAmmoRecord(project.editor,ammo,assets.vfx?.ammoProjectiles.get(ammo.id))))));
     groups.push(group('FLST',record('FLST',ownForm(customAmmoListId),[
       {tag:'EDID',bytes:zstring(`${project.editor.slice(0,53)}AmmoList`)},
       ...customAmmo.members.map(member=>({tag:'LNAM',bytes:formBytes(member)})),
@@ -436,11 +451,13 @@ function writePlugin(project, master, assets, upgrades, distribution=[]) {
   const header = view(hedr);
   header.setFloat32(0, 1.34, true);
   const ammoCount=customAmmo?.records.length ?? 0;
-  header.setInt32(4,groups.length+statics.length+itemMods.length+variants.length+1+ammoEffects.length+soundRecords.length+(ammoCount ? ammoCount+1 : 0),true);
+  header.setInt32(4,groups.length+statics.length+itemMods.length+variants.length+1+ammoEffects.length+soundRecords.length
+    +projectiles.length+explosions.length+(ammoCount ? ammoCount+1 : 0),true);
   const next=upgrades ? 0x821+Math.max(...upgrades.slots.map(mod=>mod.index))
     : assets.first ? firstPersonId+1 : weaponId+1;
   const nextAfterAmmo=ammoEffects.reduce((nextId,effect)=>Math.max(nextId,effect.id+1),customAmmoListId+1);
-  header.setUint32(8,ammoCount ? nextAfterAmmo : assets.sounds?.nextId || (variants.length ? variants.at(-1).wrapper+1 : next),true);
+  header.setUint32(8,Math.max(ammoCount ? nextAfterAmmo : next,assets.sounds?.nextId ?? 0,assets.vfx?.nextId ?? 0,
+    variants.length ? variants.at(-1).wrapper+1 : 0),true);
   const pluginHeader = record('TES4', 0, [
     { tag: 'HEDR', bytes: hedr },
     { tag: 'CNAM', bytes: zstring(project.author) },

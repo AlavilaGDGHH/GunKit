@@ -11,6 +11,12 @@ Download and extract the Windows ZIP, then run `GunKit.exe`. GunKit uses the Mic
 
 Use **Open project** to resume an existing `gunkit-project.json` project. Keep the project's `assets/` folder beside its JSON. In **Setup**, select your local New Vegas Data folder to use weapon templates and game assets.
 
+## Attachment alignment and effects
+
+In **Gun Mods → Edit attachment mesh → Node offsets**, choose a node and edit its X, Y, and Z offsets for the selected view. A sighting node can align a red dot, and `ProjectileNode` can move a suppressor's muzzle origin. Offsets add together when multiple equipped upgrades move the same node.
+
+In **Weapon VFX**, use the template effects or choose new models and effects. GunKit copies the underlying projectile and explosion records when a visual change needs them. Base-game ammo that specifies its own projectile keeps that projectile's effects. Use a custom round based on that ammo to edit its effects.
+
 ## Interface languages
 
 Open **Language** next to **Credits** and choose **Import translation…**. The Windows ZIP includes a Spanish example at `Translations/GunKit-es.json`. GunKit remembers the language across launches.
@@ -22,7 +28,7 @@ To make your own pack, copy `Translations/GunKit-English-template.json` from the
 The source is in `weapon-workbench/`. Build the Windows x64 ZIP with Python 3 and Go 1.25 or later.
 
 ```sh
-python3 weapon-workbench/webview2/build_windows.py GunKit-RV.1.1.1-Windows-x64.zip
+python3 weapon-workbench/webview2/build_windows.py GunKit-RV.1.2-Windows-x64.zip
 ```
 
 The build embeds the editor and the compiled Code Mod components checked into `weapon-workbench/codemod/`. To rebuild those components from Rust source, install the `wasm32-wasip2` target and run the component build before packaging.

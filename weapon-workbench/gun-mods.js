@@ -20,10 +20,10 @@ const gunModEffects=new Map([
   [16,{name:'Suppressor'}],
 ]);
 const initialGunModAlignment=()=>['1','0','0','0','0','0','0'];
-const emptyGunMod=()=>({enabled:false,name:'',description:'',value:'0',effect:0,amount:'0',second:'1',file:null,groups:[],poses:{},hiddenGroups:{}});
+const emptyGunMod=()=>({enabled:false,name:'',description:'',value:'0',effect:0,amount:'0',second:'1',file:null,groups:[],poses:{},hiddenGroups:{},nodeOffsets:{}});
 const emptyGunScope=()=>({enabled:false,nightVision:false,overlay:null,choice:''});
 const gunModUi={slots:Array.from({length:3},emptyGunMod),slot:0,side:'third',group:0,loading:false,
-  scope:emptyGunScope(),scene:null,meshes:[],viewport:null,scenes:new WeakMap(),models:new WeakMap()};
+  scope:emptyGunScope(),scene:null,positioned:null,previewWireframes:[],moveNode:-1,meshes:[],viewport:null,scenes:new WeakMap(),models:new WeakMap()};
 const gunModCurrent=()=>gunModUi.slots[gunModUi.slot];
 const enabledGunMods=()=>gunModUi.slots.flatMap((mod,index)=>mod.enabled ? [{...mod,index}] : []);
 const gunModPose=(mod,side)=>mod.poses[side] ?? mod.poses.third;
@@ -149,10 +149,11 @@ function gunModAlignPreview() {
   const meshes=gunModUi.meshes, selected=gunModUi.group;
   const alignment=gunModPose(mod,side)?.alignment ?? initialGunModAlignment();
   gunModUi.viewport?.update({
-    nodes:scene?.nodes ?? [], meshes:meshes.map((mesh,i)=>({...mesh,node:-1,materialId:mod.groups[i]})),
+    nodes:gunModUi.positioned?.nodes ?? [], meshes:meshes.map((mesh,i)=>({...mesh,
+      node:scene ? gunModNode(mod,side,i,scene) : -1,materialId:mod.groups[i]})),
     placement:rigAlignment(alignment.map(value=>value===''?NaN:Number(value))), selected,
     highlighted:scene && meshes[selected] ? gunModNode(mod,side,selected,scene) : -1,
-    showNodes:true,showNodeNames:false,showReference:$('gun-mod-show-base').checked,moveNode:-1,
+    showNodes:true,showNodeNames:false,showReference:$('gun-mod-show-base').checked,moveNode:gunModUi.moveNode,
     materials:$('gun-mod-preview-material').checked ? ui.materials : null,
   });
 }
@@ -161,8 +162,101 @@ const hiddenWeaponGroups=(scene,groups)=>new Set(groups.filter(({source,name})=>
 const visibleWeaponScene=(scene,hidden)=>({...scene,wireframes:scene.wireframes.filter(({source})=>!hidden.has(source))});
 const weaponGroupLabel=(name,source)=>message('attachment.hidden-group',{name:name || message('attachment.unnamed-group'),source});
 
-function renderGunModHiddenGroups(keepView=false) {
+function resolvedGunModOffsets(scene, entries) {
+  const nodes=new Map(scene.nodes.map((node,i)=>[node.source,{node,i}]));
+  const offsets=new Map();
+  for (const {source,name,delta} of entries) {
+    const match=nodes.get(source);
+    if (match?.i>0 && match.node.name===name) offsets.set(match.i,delta);
+  }
+  return offsets;
+}
+
+function positionedWeaponScene(scene, offsets) {
+  if (!offsets.size) return scene;
+  const nodes=rigOffsetNodes(scene.nodes,Object.fromEntries(offsets));
+  const wireframes=scene.wireframes.map(shape=>{
+    const {parent}=shape, shift=rigSub(nodes[parent].world.p,scene.nodes[parent].world.p);
+    if (!shift.some(Boolean)) return shape;
+    return {...shape,positions:shape.positions.map((v,i)=>v+shift[i%3])};
+  });
+  return {...scene,nodes,wireframes};
+}
+
+const gunModOffsetEntries=()=>gunModCurrent().nodeOffsets[gunModUi.side] ?? [];
+const gunModOffsetInputs=['x','y','z'].map(axis=>$(`gun-mod-offset-${axis}`));
+
+function updateGunModReference(keepView) {
   const {scene,side,viewport}=gunModUi;
+  const saved=gunModOffsetEntries();
+  const offsets=scene ? resolvedGunModOffsets(scene,saved) : new Map();
+  const positioned=scene && positionedWeaponScene(scene,offsets);
+  gunModUi.positioned=positioned;
+  const hidden=scene && hiddenWeaponGroups(scene,gunModCurrent().hiddenGroups[side] ?? []);
+  const preview=positioned && visibleWeaponScene(positioned,hidden);
+  const wireframes=preview?.wireframes ?? [], previous=gunModUi.previewWireframes;
+  if (!keepView || wireframes.length!==previous.length || wireframes.some((frame,i)=>frame!==previous[i])) {
+    viewport?.reference(preview,keepView);
+    gunModUi.previewWireframes=wireframes;
+  }
+  const missing=saved.length-offsets.size;
+  setLocalizedText($('gun-mod-offset-summary'),missing
+    ? message('attachment.missing-offsets',{count:missing}) : saved.length ? message('attachment.offset-count',{count:saved.length}) : '');
+  $('gun-mod-offset-clear-missing').hidden=!missing || !scene;
+  gunModAlignPreview();
+}
+
+function selectGunModOffsetNode(index) {
+  gunModUi.moveNode=index;
+  $('gun-mod-offset-node').value=String(index);
+  $('gun-mod-offset-fields').hidden=index<0;
+  const node=gunModUi.scene?.nodes[index];
+  const entry=node && gunModOffsetEntries().find(entry=>entry.source===node.source && entry.name===node.name);
+  for (const [i,input] of gunModOffsetInputs.entries()) input.value=entry?.delta[i] ?? 0;
+  gunModAlignPreview();
+}
+
+function setGunModOffset(index,delta) {
+  const node=gunModUi.scene?.nodes[index];
+  if (index<=0 || !node || !delta.every(v=>Number.isFinite(v) && Math.abs(v)<=1e8)) return;
+  const entries=gunModOffsetEntries().filter(entry=>entry.source!==node.source);
+  if (delta.some(Boolean)) entries.push({source:node.source,name:node.name,delta});
+  const views=gunModCurrent().nodeOffsets;
+  if (entries.length) views[gunModUi.side]=entries;
+  else delete views[gunModUi.side];
+  updateGunModReference(true);
+}
+
+function renderGunModOffsetPicker() {
+  const nodes=gunModUi.scene?.nodes ?? [];
+  $('gun-mod-node-offsets').disabled=nodes.length<2 && !gunModOffsetEntries().length;
+  $('gun-mod-offset-node').replaceChildren(localizedOption(message('attachment.choose-offset-node'),'-1'),
+    ...nodes.slice(1).map((node,i)=>localizedOption(weaponGroupLabel(node.name,node.source),String(i+1))));
+  selectGunModOffsetNode(-1);
+}
+
+$('gun-mod-offset-node').onchange=event=>selectGunModOffsetNode(Number(event.target.value));
+for (const input of gunModOffsetInputs) {
+  input.oninput=()=>setGunModOffset(gunModUi.moveNode,gunModOffsetInputs.map(field=>Number(field.value)));
+  input.onblur=()=>selectGunModOffsetNode(gunModUi.moveNode);
+}
+$('gun-mod-offset-reset').onclick=()=>{
+  setGunModOffset(gunModUi.moveNode,[0,0,0]);
+  selectGunModOffsetNode(gunModUi.moveNode);
+};
+$('gun-mod-offset-clear-missing').onclick=()=>{
+  const {scene,side}=gunModUi;
+  if (!scene) return;
+  const valid=resolvedGunModOffsets(scene,gunModOffsetEntries());
+  const sources=new Set([...valid.keys()].map(i=>scene.nodes[i].source));
+  const remaining=gunModOffsetEntries().filter(entry=>sources.has(entry.source));
+  if (remaining.length) gunModCurrent().nodeOffsets[side]=remaining;
+  else delete gunModCurrent().nodeOffsets[side];
+  updateGunModReference(true);
+};
+
+function renderGunModHiddenGroups(keepView=false) {
+  const {scene,side}=gunModUi;
   const saved=gunModCurrent().hiddenGroups[side] ?? [];
   const hidden=scene ? hiddenWeaponGroups(scene,saved) : new Set();
   const picker=$('gun-mod-hide-group');
@@ -183,7 +277,7 @@ function renderGunModHiddenGroups(keepView=false) {
     ? message("ui.size-hidden-in-this-view-value2",{size:hidden.size,value2:(saved.length>hidden.size ? message("ui.restore-unavailable-selections-and-choose-their-replacements") : '')})
     : scene?.shapes.size ? message("ui.groups-you-hide-here-are-removed-when")
     : message("ui.this-view-has-no-selectable-weapon-geometry"));
-  viewport?.reference(scene && visibleWeaponScene(scene,hidden),keepView);
+  updateGunModReference(keepView);
 }
 
 $('gun-mod-hide-group').onchange=event=>{
@@ -200,6 +294,9 @@ $('gun-mod-hide-group').onchange=event=>{
 async function showGunModBase() {
   gunModUi.loading=true;
   gunModUi.scene=null;
+  gunModUi.positioned=null;
+  gunModUi.moveNode=-1;
+  $('gun-mod-node-offsets').disabled=true;
   $('gun-mod-view').disabled=$('gun-mod-model').disabled=true;
   $('gun-mod-copy-transform').disabled=true;
   $('gun-mod-hide-group').disabled=true;
@@ -221,6 +318,7 @@ async function showGunModBase() {
     const alignment=gunModPose(gunModCurrent(),gunModUi.side)?.alignment ?? initialGunModAlignment();
     for (const [i,key] of rigAxes.entries()) $(`gun-mod-${key}`).value=alignment[i];
     $('gun-mod-copy-transform').disabled=!ui.rigSnapshots[gunModWeaponSide(gunModUi.side,ui)];
+    renderGunModOffsetPicker();
     renderGunModHiddenGroups();
     gunModPreview();
   }
@@ -302,6 +400,14 @@ $('gun-mod-open').onclick=async()=>{
     try {
       gunModUi.viewport=createRigViewport($('gun-mod-canvas'),$('gun-mod-joints'),{
         pick(index) { gunModUi.group=index; gunModPreview(); },
+        selectNode:selectGunModOffsetNode,
+        moveNodeBy(index,worldDelta) {
+          const node=gunModUi.positioned.nodes[index], parent=gunModUi.positioned.nodes[node.parent].world;
+          const delta=rigScale(rigMul(rigTranspose(parent.r),worldDelta),1/parent.s);
+          const current=rigSub(node.local.p,gunModUi.scene.nodes[index].local.p);
+          setGunModOffset(index,rigAdd(current,delta));
+          selectGunModOffsetNode(index);
+        },
         report:error=>gunModStatus(error,true),
         readAlignment:()=>readRigAlignment('gun-mod'), writeAlignment:(i,n)=>writeRigAlignment('gun-mod',i,n),
       });
@@ -361,6 +467,14 @@ async function loadProjectGunMods(raw) {
       && mod.poses && typeof mod.poses==='object' && !Array.isArray(mod.poses),'Invalid Gun Mods project settings.');
     mod.second ??= '1';
     mod.hiddenGroups ??= {};
+    mod.nodeOffsets ??= {};
+    requireValue(typeof mod.nodeOffsets==='object' && !Array.isArray(mod.nodeOffsets)
+      && Object.entries(mod.nodeOffsets).every(([side,entries])=>['first','third'].includes(side)
+        && Array.isArray(entries) && entries.length<=1023
+        && entries.every(entry=>Number.isInteger(entry?.source) && entry.source>=0 && entry.source<20000
+          && typeof entry.name==='string' && entry.name.length<=65536 && Array.isArray(entry.delta) && entry.delta.length===3
+          && entry.delta.every(v=>Number.isFinite(v) && Math.abs(v)<=1e8))
+        && new Set(entries.map(entry=>entry.source)).size===entries.length),'Invalid attachment node offsets in project.');
     requireValue(typeof mod.hiddenGroups==='object' && !Array.isArray(mod.hiddenGroups)
       && Object.entries(mod.hiddenGroups).every(([side,groups])=>['first','third'].includes(side)
         && Array.isArray(groups) && groups.length<=20000
@@ -394,7 +508,7 @@ async function loadProjectGunScope(scope=emptyGunScope()) {
 async function prepareGunModExport(project,assets) {
   if (project.mode!=='esp') return null;
   const active=enabledGunMods().map(mod=>({...mod,groups:mod.groups.slice(),poses:structuredClone(mod.poses),
-    hiddenGroups:structuredClone(mod.hiddenGroups)}));
+    hiddenGroups:structuredClone(mod.hiddenGroups),nodeOffsets:structuredClone(mod.nodeOffsets)}));
   const scope={...gunModUi.scope};
   const template=assets.master.weapons.get(project.template);
   const entries=[],slots=[];
@@ -436,11 +550,16 @@ async function prepareGunModExport(project,assets) {
     const model=`${root}item-${index+1}.nif`;
     const itemFile=new File([buildRigNif(emptyRigReference(),meshes,rigTransform())],`item-${index+1}.nif`);
     nifEntry(model,(await addDroppedCollision(itemFile,assets.collisionMode)).file);
-    const parts={}, hidden={};
+    const parts={}, hidden={}, offsets={};
     for (const [side,scene] of [['third',third],['first',first]]) {
       const saved=mod.hiddenGroups[side] ?? [];
       hidden[side]=hiddenWeaponGroups(scene,saved);
       requireValue(hidden[side].size===saved.length,`Review the hidden weapon groups for ${name} in the ${side==='first'?'first-person':'world'} view. The mesh has changed.`);
+      const entries=mod.nodeOffsets[side] ?? [];
+      offsets[side]=resolvedGunModOffsets(scene,entries);
+      requireValue(offsets[side].size===entries.length,message('attachment.stale-node-offsets',{
+        name,view:message(side==='first' ? 'ui.first-person' : 'ui.world-third-person'),
+      }));
       const poseSide=side==='first' && !mod.poses.first && first===third ? 'third' : side;
       const alignment=gunModPose(mod,poseSide)?.alignment ?? initialGunModAlignment();
       const placement=rigAlignment(alignment.map(value=>value===''?NaN:Number(value)),true);
@@ -450,7 +569,7 @@ async function prepareGunModExport(project,assets) {
         return {mesh,placement,node};
       });
     }
-    slots.push({index,name,description,model,effect:mod.effect,amount,second,value:worth,parts,hidden,hasFirstPose:Boolean(mod.poses.first)});
+    slots.push({index,name,description,model,effect:mod.effect,amount,second,value:worth,parts,hidden,offsets,hasFirstPose:Boolean(mod.poses.first)});
   }
   const selected=slots.reduce((mask,mod)=>mask | (1<<mod.index),0), variants=[];
   for (let mask=1;mask<=7;mask++) {
@@ -460,12 +579,27 @@ async function prepareGunModExport(project,assets) {
     const thirdParts=applied.flatMap(mod=>mod.parts.third), firstParts=applied.flatMap(mod=>mod.parts.first);
     const thirdHidden=new Set(applied.flatMap(mod=>[...mod.hidden.third]));
     const firstHidden=new Set(applied.flatMap(mod=>[...mod.hidden.first]));
-    const collision=fitDroppedCollision(visibleWeaponScene(third,thirdHidden),assets.collisionMode,thirdParts);
-    const thirdBytes=attachRigMeshes(third,thirdParts,collision,thirdHidden);
+    const sumOffsets=side=>{
+      const offsets=new Map();
+      for (const mod of applied) for (const [index,delta] of mod.offsets[side]) {
+        const total=rigAdd(offsets.get(index) ?? [0,0,0],delta);
+        if (total.some(Boolean)) offsets.set(index,total);
+        else offsets.delete(index);
+      }
+      return offsets;
+    };
+    const thirdOffsets=sumOffsets('third'), firstOffsets=sumOffsets('first');
+    const movedThird=positionedWeaponScene(third,thirdOffsets);
+    const movedParts=thirdParts.map(part=>({...part,placement:{...part.placement,p:rigAdd(part.placement.p,
+      rigSub(movedThird.nodes[part.node].world.p,third.nodes[part.node].world.p))}}));
+    const collision=fitDroppedCollision(visibleWeaponScene(movedThird,thirdHidden),assets.collisionMode,movedParts);
+    const thirdBytes=attachRigMeshes(third,thirdParts,collision,thirdHidden,thirdOffsets);
     nifEntry(world,thirdBytes);
     const same=first===third && applied.every(mod=>!mod.hasFirstPose)
-      && firstHidden.size===thirdHidden.size && [...firstHidden].every(id=>thirdHidden.has(id));
-    if (!same) nifEntry(firstModel,attachRigMeshes(first,firstParts,null,firstHidden));
+      && firstHidden.size===thirdHidden.size && [...firstHidden].every(id=>thirdHidden.has(id))
+      && firstOffsets.size===thirdOffsets.size && [...firstOffsets].every(([index,delta])=>
+        delta.every((value,axis)=>value===thirdOffsets.get(index)?.[axis]));
+    if (!same) nifEntry(firstModel,attachRigMeshes(first,firstParts,null,firstHidden,firstOffsets));
     variants.push({mask,world,first:same?world:firstModel});
   }
   return {slots,variants,entries,scope:scopeRecord};

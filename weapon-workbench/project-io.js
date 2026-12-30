@@ -12,6 +12,7 @@ function projectSettings() {
     automatic:value('automatic'), ignoreResistance:value('ignore-resistance'), weaponFlags:readWeaponFlags(),
     stats:{...ui.stats}, distribution:worldSpawning.rows,
     weaponSounds:Object.fromEntries(Object.entries(weaponSoundUi.slots).filter(([,sound])=>typeof sound==='number')),
+    weaponVfx:Object.fromEntries(Object.entries(weaponVfxUi.slots).filter(([,choice])=>typeof choice==='number')),
     collisionMode:value('collision-mode') };
 }
 
@@ -38,7 +39,7 @@ function projectDocument() {
   return {version:2,...projectSettings(),gameSource:ui.gameSource,
     assets:{first:ui.first,third:ui.third,textures:ui.textures,fp:ui.fp,tp:ui.tp},
     materials:[...ui.materials], draft:captureTextureDraft(), rig:captureRigState(), applied:ui.rigSnapshots,
-    gunMods:gunModUi.slots,gunScope:gunModUi.scope,weaponSounds:weaponSoundUi.slots};
+    gunMods:gunModUi.slots,gunScope:gunModUi.scope,weaponSounds:weaponSoundUi.slots,weaponVfx:weaponVfxUi.slots};
 }
 
 function projectFingerprint() {
@@ -303,6 +304,8 @@ async function openProjectData(data, fromDesktop=false) {
     }
   }
   const weaponSounds=loadWeaponSoundSettings(data.weaponSounds);
+  weaponVfxUi.slots=loadWeaponVfxSettings(data.weaponVfx);
+  setLocalizedText($('vfx-status'),'');
   stopWeaponSound();
   Object.assign(weaponSoundUi,{slots:weaponSounds,clip:'fire-2d'});
   for (const [id,key] of Object.entries(controls)) $(id).value=data[key];
@@ -342,7 +345,7 @@ async function openProjectData(data, fromDesktop=false) {
   gunModUi.slots=gunMods;
   gunModUi.scope=scope;
   gunModUi.slot=0;
-  Object.assign(gunModUi,{scene:null,meshes:[],group:0});
+  Object.assign(gunModUi,{scene:null,positioned:null,moveNode:-1,meshes:[],group:0});
   gunModUi.viewport?.model([]);
   gunModUi.viewport?.reference(null);
   for (const id of ['mod-file','rig-file']) {
@@ -429,6 +432,7 @@ async function saveCurrentProject(saveAs=false) {
   status(message("ui.project-settings-saved-open-gunkit-desktop-to"));
   const hasAssets=!!ui.first || !!ui.third || ui.textures.length || ui.fp.length || ui.tp.length || ui.materials.size
     || Object.values(weaponSoundUi.slots).some(sound=>sound instanceof File)
+    || Object.values(weaponVfxUi.slots).some(choice=>choice instanceof File)
     || Object.keys(textureUi.files).length || rigUi.modelFile || rigUi.referenceFile || gunModUi.scope.overlay
     || gunModUi.slots.some(mod=>mod.file || mod.enabled);
   if (hasAssets) return false;

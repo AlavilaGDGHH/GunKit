@@ -40,11 +40,11 @@ function readNifAvObject(r, bs) {
   const nameIndex=r.i32();
   r.refs(); r.i32();
   const flagsAt=r.offset, flags=bs>26 ? r.u32() : r.u16();
-  const p=r.floats(3), rotation=r.floats(9), s=r.float();
+  const translationAt=r.offset, p=r.floats(3), rotation=r.floats(9), s=r.float();
   r.refs();
   const collisionAt=r.offset, collision=r.i32();
   requireValue(s>0 && s<=1e6 && [...p,...rotation].every(v=>Number.isFinite(v) && Math.abs(v)<=1e9),'Reference NIF has an invalid transform.');
-  return {nameIndex,flagsAt,flags,local:{p,r:rotation,s},collisionAt,collision};
+  return {nameIndex,flagsAt,flags,translationAt,local:{p,r:rotation,s},collisionAt,collision};
 }
 
 function composeRigTransform(parent, local) {
@@ -169,8 +169,8 @@ async function importRigReference(file) {
       shapes.set(id,{name:strings[nameIndex] || '',flagsAt,dataAt});
       const type=types[ids[data]];
       if (skin>=0 || (type!=='NiTriShapeData' && type!=='NiTriStripsData')) { skippedShapes++; return; }
-      const wireframe=readReferenceWireframe(blocks[data],type,composeRigTransform(parent,local),budget);
-      if (wireframe) wireframes.push({...wireframe,source:id});
+      const wireframe=readReferenceWireframe(blocks[data],type,composeRigTransform(nodes[parent].world,local),budget);
+      if (wireframe) wireframes.push({...wireframe,source:id,parent});
     } catch {
       skippedShapes++;
     }
@@ -180,7 +180,7 @@ async function importRigReference(file) {
     requireValue(id >= 0 && id < blocks.length && depth <= 64 && !seen.has(id) && nodes.length < 1024, 'Reference node hierarchy is invalid or exceeds 1,024 nodes.');
     seen.add(id);
     const node = nifReader(blocks[id]);
-    const {nameIndex,local:authored,collisionAt,collision}=readNifAvObject(node,bs);
+    const {nameIndex,local:authored,translationAt,collisionAt,collision}=readNifAvObject(node,bs);
     hasCollision ||= collision>=0;
     const childrenAt=node.offset, children=node.refs(), childrenEnd=node.offset;
     node.refs();
@@ -189,12 +189,12 @@ async function importRigReference(file) {
     const local = depth === 0 ? rigTransform() : authored;
     const world = composeRigTransform(nodes[parent]?.world ?? rigTransform(),local);
     const index = nodes.length;
-    nodes.push({ name:strings[nameIndex] || (depth === 0 ? 'WeaponRoot' : ''), type:types[ids[id]], source:id, parent, depth, local, world, childrenAt, childrenEnd, collisionAt });
+    nodes.push({ name:strings[nameIndex] || (depth === 0 ? 'WeaponRoot' : ''), type:types[ids[id]], source:id, parent, depth, local, world, childrenAt, childrenEnd, translationAt, collisionAt });
     for (const child of children) {
       if (child === -1) continue;
       requireValue(child >= 0 && child < blocks.length, 'Invalid NIF node child reference.');
       if (rigNodeTypes.has(types[ids[child]])) visit(child,index,depth+1);
-      else addWireframe(child,world);
+      else addWireframe(child,index);
     }
   }
   visit(roots[0],-1,0);
@@ -328,10 +328,17 @@ function writeRigShape(mesh,parent,placement,name,{block,object,avObject}) {
 }
 
 // Keep original block indices and scene order so node and texture references stay valid.
-function attachRigMeshes(scene, attachments, collision=null, hidden=new Set()) {
+function attachRigMeshes(scene, attachments, collision=null, hidden=new Set(), offsets=new Map()) {
   const doc=scene.document;
   requireValue(doc.bs===34,'Writing geometry or collision requires a Bethesda 34 New Vegas NIF.');
   const types=doc.types.slice(), indexes=doc.typeIndexes.slice(), originals=doc.blocks.slice(), extra=[];
+  for (const [i,delta] of offsets) {
+    const node=scene.nodes[i], raw=originals[node.source].slice(), data=view(raw);
+    for (const [axis,coordinate] of rigAdd(node.local.p,delta).entries()) {
+      data.setFloat32(node.translationAt+axis*4,coordinate,true);
+    }
+    originals[node.source]=raw;
+  }
   for (const id of hidden) {
     const {flagsAt,dataAt}=scene.shapes.get(id);
     const raw=originals[id].slice(), shape=view(raw);

@@ -19,6 +19,7 @@ for marker, name in {
     'WEAPON DPS': 'weapon-dps.js',
     'GAME DATA': 'game-data.js',
     'WEAPON SOUNDS': 'weapon-sounds.js',
+    'WEAPON VFX': 'weapon-vfx.js',
     'MODEL IMPORT': 'model-import.js',
     'NIF RIG': 'nif-rig.js',
     'ATTACK TIMING': 'attack-timing.js',

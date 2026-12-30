@@ -13,7 +13,7 @@
   <div class="frame topbar">
     <div class="app-brand">
       <img src="data:image/png;base64,{{ GUNKIT WORDMARK }}" alt="GunKit" width="512" height="116">
-      <small class="muted">RV.1.1.1</small>
+      <small class="muted">RV.1.2</small>
     </div>
     <div class="topbar-actions">
       <button type="button" class="quiet" id="language-open" aria-haspopup="dialog" data-l10n="ui.language">Language</button>
@@ -50,6 +50,7 @@
         <button type="button" id="tab-textures" role="tab" aria-controls="textures" aria-selected="false" tabindex="-1" data-l10n="ui.textures">Textures</button>
         <button type="button" id="tab-animations" role="tab" aria-controls="animations" aria-selected="false" tabindex="-1" data-l10n="ui.animations">Animations</button>
         <button type="button" id="tab-weapon-sounds" role="tab" aria-controls="weapon-sounds" aria-selected="false" tabindex="-1" data-l10n="ui.weapon-sounds">Weapon Sounds</button>
+        <button type="button" id="tab-weapon-vfx" role="tab" aria-controls="weapon-vfx" aria-selected="false" tabindex="-1" data-l10n="vfx.title">Weapon VFX</button>
         <button type="button" id="tab-spawn-commands" role="tab" aria-controls="spawn-commands" aria-selected="false" tabindex="-1" data-l10n="ui.spawn-commands">Spawn Commands</button>
         <button type="button" id="tab-world-spawning" role="tab" aria-controls="world-spawning" aria-selected="false" tabindex="-1" data-l10n="ui.world-spawning">World Spawning</button>
       </nav>
@@ -264,6 +265,49 @@
           <p class="status" role="status" id="weapon-sound-status"></p>
         </fieldset>
       </section>
+      <section class="panel" id="weapon-vfx" role="tabpanel" aria-labelledby="tab-weapon-vfx" hidden>
+        <h2 data-l10n="vfx.title">Weapon VFX</h2>
+        <p class="muted" data-l10n="vfx.intro">Effects inherit from the weapon template. The projectile controls apply to the weapon and its custom ammo.</p>
+        <p class="hint" id="vfx-availability"></p>
+        <p class="hint" id="vfx-ammo-note" hidden data-l10n="vfx.stock-ammo">Some selected base-game rounds use their own projectile and keep its effects. For editable effects on those rounds, use custom ammo based on them.</p>
+        <fieldset class="assets" id="vfx-controls" disabled>
+          <legend class="sr-only" data-l10n="vfx.title">Weapon VFX</legend>
+          <div class="grid">
+            <div>
+              <label><span data-l10n="vfx.flash">Muzzle flash</span><select id="vfx-flash"></select></label>
+              <input id="vfx-flash-search" type="search" class="subform" aria-label="Search for muzzle flash" data-l10n-aria-label="vfx.search-flash" placeholder="Search base-game effects" data-l10n-placeholder="vfx.search">
+              <label class="file-button subform"><span data-l10n="vfx.import-nif">Import custom NIF</span><input id="vfx-flash-import" type="file" accept=".nif" aria-label="Import muzzle flash NIF" data-l10n-aria-label="vfx.import-flash"></label>
+            </div>
+            <div>
+              <label><span data-l10n="vfx.light">Muzzle flash light</span><select id="vfx-light"></select></label>
+              <input id="vfx-light-search" type="search" class="subform" aria-label="Search for muzzle flash light" data-l10n-aria-label="vfx.search-light" placeholder="Search base-game effects" data-l10n-placeholder="vfx.search">
+            </div>
+            <div>
+              <label><span data-l10n="vfx.projectile">Projectile model</span><select id="vfx-projectile"></select></label>
+              <input id="vfx-projectile-search" type="search" class="subform" aria-label="Search for projectile model" data-l10n-aria-label="vfx.search-projectile" placeholder="Search base-game effects" data-l10n-placeholder="vfx.search">
+              <label class="file-button subform"><span data-l10n="vfx.import-nif">Import custom NIF</span><input id="vfx-projectile-import" type="file" accept=".nif" aria-label="Import projectile model NIF" data-l10n-aria-label="vfx.import-projectile"></label>
+            </div>
+            <div>
+              <label><span data-l10n="vfx.casing">Shell casing model</span><select id="vfx-casing"></select></label>
+              <input id="vfx-casing-search" type="search" class="subform" aria-label="Search for shell casing model" data-l10n-aria-label="vfx.search-casing" placeholder="Search base-game effects" data-l10n-placeholder="vfx.search">
+              <label class="file-button subform"><span data-l10n="vfx.import-nif">Import custom NIF</span><input id="vfx-casing-import" type="file" accept=".nif" aria-label="Import shell casing model NIF" data-l10n-aria-label="vfx.import-casing"></label>
+            </div>
+            <div>
+              <label><span data-l10n="vfx.impact">Impact data set</span><select id="vfx-impact"></select></label>
+              <input id="vfx-impact-search" type="search" class="subform" aria-label="Search for impact data set" data-l10n-aria-label="vfx.search-impact" placeholder="Search base-game effects" data-l10n-placeholder="vfx.search">
+            </div>
+            <div>
+              <label><span data-l10n="vfx.explosion">Explosion model</span><select id="vfx-explosion"></select></label>
+              <input id="vfx-explosion-search" type="search" class="subform" aria-label="Search for explosion model" data-l10n-aria-label="vfx.search-explosion" placeholder="Search base-game effects" data-l10n-placeholder="vfx.search">
+              <label class="file-button subform"><span data-l10n="vfx.import-nif">Import custom NIF</span><input id="vfx-explosion-import" type="file" accept=".nif" aria-label="Import explosion model NIF" data-l10n-aria-label="vfx.import-explosion"></label>
+            </div>
+            <label><span data-l10n="vfx.duration">Muzzle flash duration (seconds)</span><input id="vfx-duration" type="number" min="0" step="any"></label>
+            <label><span data-l10n="vfx.tracer">Tracer chance (0–1)</span><input id="vfx-tracer" type="number" min="0" max="1" step="any"></label>
+          </div>
+          <p class="hint" data-l10n="vfx.explosion-note">Explosion models apply to projectiles that already explode. Imported NIFs use their referenced textures.</p>
+        </fieldset>
+        <p class="status" id="vfx-status" role="status"></p>
+      </section>
       <section class="panel" id="spawn-commands" role="tabpanel" aria-labelledby="tab-spawn-commands" hidden>
         <h2 data-l10n="ui.spawn-commands">Spawn Commands</h2>
         <p class="muted" data-l10n="ui.install-the-matching-export-and-activate-its">Install the matching export and activate its Code Mod in NVForever, then paste a command into the in-game console.</p>
@@ -449,6 +493,19 @@
     <section class="rig-side" aria-label="Attachment group assignments" data-l10n-aria-label="ui.attachment-group-assignments">
       <label><span data-l10n="ui.hide-weapon-groups">Hide weapon groups</span><select id="gun-mod-hide-group" aria-describedby="gun-mod-hidden-summary" disabled></select></label>
       <p id="gun-mod-hidden-summary" class="hint" role="status"></p>
+      <fieldset class="assets subform" id="gun-mod-node-offsets" disabled>
+        <legend data-l10n="attachment.node-offsets">Node offsets</legend>
+        <label><span data-l10n="attachment.move-weapon-node">Weapon node to move</span><select id="gun-mod-offset-node"></select></label>
+        <div class="rig-fields subform" id="gun-mod-offset-fields" hidden>
+          <label><span data-l10n="ui.x-offset">X offset</span><input id="gun-mod-offset-x" type="number" step="any"></label>
+          <label><span data-l10n="ui.y-offset">Y offset</span><input id="gun-mod-offset-y" type="number" step="any"></label>
+          <label><span data-l10n="ui.z-offset">Z offset</span><input id="gun-mod-offset-z" type="number" step="any"></label>
+          <button type="button" class="quiet" id="gun-mod-offset-reset" data-l10n="attachment.reset-node">Reset node offset</button>
+        </div>
+        <p class="hint" data-l10n="attachment.offset-hint">Use parent-local NIF units or drag the arrows in the preview. Offsets from installed upgrades add together.</p>
+        <p class="hint" id="gun-mod-offset-summary" role="status"></p>
+        <button type="button" class="quiet" id="gun-mod-offset-clear-missing" hidden data-l10n="attachment.clear-missing-offsets">Remove unavailable offsets</button>
+      </fieldset>
       <h3 data-l10n="ui.polygon-groups">Polygon groups</h3>
       <ul id="gun-mod-groups" class="rig-groups" aria-label="Attachment polygon groups" data-l10n-aria-label="ui.attachment-polygon-groups"></ul>
       <fieldset class="assets" id="gun-mod-assignment" hidden>
@@ -468,6 +525,7 @@
 <script>/* WEAPON DPS */</script>
 <script>/* GAME DATA */</script>
 <script>/* WEAPON SOUNDS */</script>
+<script>/* WEAPON VFX */</script>
 <script>/* MODEL IMPORT */</script>
 <script>/* NIF RIG */</script>
 <script>/* ATTACK TIMING */</script>
